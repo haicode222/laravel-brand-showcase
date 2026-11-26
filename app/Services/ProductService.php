@@ -231,22 +231,31 @@ class ProductService
     }
 
     /**
-     * Retrieve a paginated list of products filtered by search query and category.
+     * Retrieve a paginated list of products filtered by search query, category, and sort order.
      *
      * @return LengthAwarePaginator<int, Product>
      */
-    public function getAdminProducts(?string $search = null, ?int $categoryId = null, int $perPage = 10): LengthAwarePaginator
-    {
-        return Product::query()
+    public function getAdminProducts(
+        ?string $search = null,
+        ?int $categoryId = null,
+        int $perPage = 10,
+        string $sort = 'newest',
+    ): LengthAwarePaginator {
+        $query = Product::query()
             ->with('category:id,name')
             ->search($search)
             ->when(
                 $categoryId !== null && $categoryId > 0,
-                fn (Builder $query) => $query->where('category_id', $categoryId),
-            )
-            ->orderByDesc('id')
-            ->paginate($perPage)
-            ->withQueryString();
+                fn (Builder $builder) => $builder->where('category_id', $categoryId),
+            );
+
+        match ($sort) {
+            'price_asc' => $query->orderBy('price')->orderByDesc('id'),
+            'price_desc' => $query->orderByDesc('price')->orderByDesc('id'),
+            default => $query->orderByDesc('id'),
+        };
+
+        return $query->paginate($perPage)->withQueryString();
     }
 
     /**

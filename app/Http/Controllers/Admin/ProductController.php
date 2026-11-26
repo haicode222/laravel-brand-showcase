@@ -27,8 +27,12 @@ class ProductController extends Controller
     {
         $search = $request->string('search')->trim()->toString();
         $categoryId = $request->integer('category_id') ?: null;
+        $requestedSort = $request->string('sort')->trim()->toString();
+        $sort = in_array($requestedSort, ['newest', 'price_asc', 'price_desc'], true)
+            ? $requestedSort
+            : 'newest';
 
-        $products = $this->productService->getAdminProducts($search, $categoryId);
+        $products = $this->productService->getAdminProducts($search, $categoryId, 10, $sort);
         $categories = $this->categoryService->getAllCategories();
 
         return view('admin.products.index', [
@@ -36,6 +40,7 @@ class ProductController extends Controller
             'categories' => $categories,
             'search' => $search,
             'categoryId' => $categoryId,
+            'sort' => $sort,
         ]);
     }
 

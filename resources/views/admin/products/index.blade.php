@@ -34,7 +34,18 @@
                 @endforeach
             </select>
 
-            @if ($search !== '' || $categoryId !== null)
+            <select
+                name="sort"
+                onchange="this.form.submit()"
+                aria-label="Sắp xếp theo giá"
+                class="h-11 w-full border border-[#E4E1DC] bg-white px-3.5 text-sm text-[#111111] focus:border-[#B08D57] focus:outline-none sm:w-52"
+            >
+                <option value="newest" @selected($sort === 'newest')>Sắp xếp: Mới nhất</option>
+                <option value="price_asc" @selected($sort === 'price_asc')>Giá: Thấp đến cao</option>
+                <option value="price_desc" @selected($sort === 'price_desc')>Giá: Cao đến thấp</option>
+            </select>
+
+            @if ($search !== '' || $categoryId !== null || $sort !== 'newest')
                 <a
                     href="{{ route('admin.products.index') }}"
                     class="inline-flex h-11 items-center justify-center border border-[#E4E1DC] bg-white px-4 text-sm text-[#6B6862] hover:border-[#111111] hover:text-[#111111]"

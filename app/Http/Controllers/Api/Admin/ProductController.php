@@ -27,9 +27,13 @@ class ProductController extends Controller
     {
         $search = $request->string('search')->trim()->toString();
         $categoryId = $request->integer('category_id') ?: null;
+        $requestedSort = $request->string('sort')->trim()->toString();
+        $sort = in_array($requestedSort, ['newest', 'price_asc', 'price_desc'], true)
+            ? $requestedSort
+            : 'newest';
         $perPage = min(max($request->integer('per_page', 10), 1), 50);
 
-        $products = $this->productService->getAdminProducts($search, $categoryId, $perPage);
+        $products = $this->productService->getAdminProducts($search, $categoryId, $perPage, $sort);
 
         return ApiResponse::paginated(
             $products,

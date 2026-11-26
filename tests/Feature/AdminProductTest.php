@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\User;
+use App\Services\MediaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -45,6 +46,84 @@ class AdminProductTest extends TestCase
         $byCategory->assertOk()
             ->assertSee('Túi Heritage Tote')
             ->assertDontSee('HVL99 Aurora Automatic 40mm');
+    }
+
+    public function test_products_index_sorts_by_price_ascending_and_descending_and_preserves_query_across_pagination(): void
+    {
+        $admin = User::factory()->create();
+        $category = Category::factory()->create();
+
+        foreach (range(1, 10) as $i) {
+            Product::factory()->create([
+                'category_id' => $category->id,
+                'name' => "Mẫu Trung Bình {$i}",
+                'price' => 5000000 + ($i * 100000),
+            ]);
+        }
+
+        Product::factory()->create([
+            'category_id' => $category->id,
+            'name' => 'Sản Phẩm Giá Rẻ Nhất',
+            'price' => 500000,
+        ]);
+
+        Product::factory()->create([
+            'category_id' => $category->id,
+            'name' => 'Sản Phẩm Giá Cao Nhất',
+            'price' => 99000000,
+        ]);
+
+        $ascPage1 = $this->actingAs($admin)
+            ->get(route('admin.products.index', ['sort' => 'price_asc']));
+
+        $ascPage1->assertOk()
+            ->assertSee('Sản Phẩm Giá Rẻ Nhất')
+            ->assertDontSee('Sản Phẩm Giá Cao Nhất')
+            ->assertSee('sort=price_asc');
+
+        $ascPage2 = $this->actingAs($admin)
+            ->get(route('admin.products.index', ['sort' => 'price_asc', 'page' => 2]));
+
+        $ascPage2->assertOk()
+            ->assertSee('Sản Phẩm Giá Cao Nhất')
+            ->assertDontSee('Sản Phẩm Giá Rẻ Nhất');
+
+        $descPage1 = $this->actingAs($admin)
+            ->get(route('admin.products.index', ['sort' => 'price_desc']));
+
+        $descPage1->assertOk()
+            ->assertSee('Sản Phẩm Giá Cao Nhất')
+            ->assertDontSee('Sản Phẩm Giá Rẻ Nhất')
+            ->assertSee('sort=price_desc');
+    }
+
+    public function test_product_upload_succeeds_even_when_uploaded_file_realpath_returns_false(): void
+    {
+        Storage::fake('public');
+
+        $tempPath = tempnam(sys_get_temp_dir(), 'hvl99-prod-');
+        $this->assertNotFalse($tempPath);
+
+        $imageResource = imagecreatetruecolor(20, 20);
+        imagepng($imageResource, $tempPath);
+        imagedestroy($imageResource);
+
+        $fileWithFalseRealPath = new class($tempPath, 'watch.png', 'image/png', UPLOAD_ERR_OK, true) extends UploadedFile
+        {
+            public function getRealPath(): string|false
+            {
+                return false;
+            }
+        };
+
+        try {
+            $path = app(MediaService::class)->uploadImage($fileWithFalseRealPath, 'products');
+
+            $this->assertStringStartsWith('products/', $path);
+            Storage::disk('public')->assertExists($path);
+        } finally {
+            @unlink($tempPath);
+        }
     }
 
     public function test_admin_can_create_product_with_thumbnail_gallery_and_specifications(): void

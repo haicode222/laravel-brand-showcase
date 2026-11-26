@@ -26,15 +26,25 @@ class AdminProductApiTest extends TestCase
             'category_id' => $watches->id,
             'name' => 'HVL99 Aurora 40mm',
             'reference_code' => 'KS-AU001',
+            'price' => 30000000,
         ]);
         Product::factory()->create([
             'category_id' => $hiddenCat->id,
             'name' => 'Hidden Category Product',
+            'price' => 10000000,
         ]);
 
         $this->getJson('/api/v1/admin/products')
             ->assertOk()
             ->assertJsonPath('meta.total', 2);
+
+        $this->getJson('/api/v1/admin/products?sort=price_asc')
+            ->assertOk()
+            ->assertJsonPath('data.0.name', 'Hidden Category Product');
+
+        $this->getJson('/api/v1/admin/products?sort=price_desc')
+            ->assertOk()
+            ->assertJsonPath('data.0.name', 'HVL99 Aurora 40mm');
 
         $this->getJson('/api/v1/admin/products?category_id='.$watches->id.'&search=KS-AU001')
             ->assertOk()
