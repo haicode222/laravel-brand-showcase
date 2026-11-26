@@ -129,13 +129,7 @@
                         </div>
                     </div>
 
-                    <div class="mt-6 flex items-center justify-end gap-3">
-                        <a
-                            href="{{ route('admin.profile.edit') }}"
-                            class="inline-flex h-11 items-center border border-[#111111] bg-white px-5 text-sm font-medium text-[#111111] transition-colors hover:bg-[#F6F4F0]"
-                        >
-                            Hủy
-                        </a>
+                    <div class="mt-6 flex items-center justify-end">
                         <button
                             type="submit"
                             class="inline-flex h-11 items-center bg-[#B08D57] px-6 text-sm font-medium text-white transition-colors hover:bg-[#9B7A47]"

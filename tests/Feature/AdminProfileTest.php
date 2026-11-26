@@ -28,7 +28,8 @@ class AdminProfileTest extends TestCase
             ->assertSee('Hoàng Lệnh')
             ->assertSee('admin@hvl99.vn')
             ->assertSee('Quản trị viên')
-            ->assertSee('Toàn quyền');
+            ->assertSee('Toàn quyền')
+            ->assertDontSee('>Hủy<', false);
     }
 
     public function test_profile_hides_initial_badge_without_inline_flex_conflict_when_avatar_is_present(): void
