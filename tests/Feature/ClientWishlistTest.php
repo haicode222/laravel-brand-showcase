@@ -18,6 +18,8 @@ class ClientWishlistTest extends TestCase
             ->assertSee('LocalStorage')
             ->assertSee('assets/js/wishlist.js')
             ->assertSee('wishlist-grid')
+            ->assertSee('[&:not(.hidden)]:grid', false)
+            ->assertSee('grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4', false)
             ->assertSee('wishlist-empty');
     }
 }

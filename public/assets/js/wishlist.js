@@ -244,6 +244,7 @@
         const renderEmpty = () => {
             skeleton?.classList.add('hidden');
             grid.innerHTML = '';
+            grid.classList.remove('grid');
             grid.classList.add('hidden');
             emptyBox?.classList.remove('hidden');
         };
@@ -281,6 +282,7 @@
 
             emptyBox?.classList.add('hidden');
             grid.classList.remove('hidden');
+            grid.classList.add('grid');
             grid.innerHTML = '';
 
             const handleRemove = (id, cardEl) => {

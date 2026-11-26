@@ -196,7 +196,6 @@
                     <ul class="mt-4 space-y-2.5 text-sm text-white/85">
                         <li><a href="{{ $wishlistUrl }}" class="transition-colors hover:text-[#B08D57]">Danh sách yêu thích</a></li>
                         <li><a href="{{ $catalogUrl }}" class="transition-colors hover:text-[#B08D57]">Tra cứu sản phẩm</a></li>
-                        <li><a href="{{ route('admin.login') }}" class="transition-colors hover:text-[#B08D57]">Quản trị CMS</a></li>
                     </ul>
                 </div>
             </div>

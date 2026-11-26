@@ -47,7 +47,9 @@ class ClientHomeTest extends TestCase
             ->assertSee('Đồng hồ')
             ->assertDontSee($regular->name)
             ->assertDontSee($hiddenCategory->name)
-            ->assertDontSee($hiddenProduct->name);
+            ->assertDontSee($hiddenProduct->name)
+            ->assertDontSee('Quản trị CMS')
+            ->assertDontSee(route('admin.login'));
     }
 
     public function test_about_page_renders_brand_story_and_visible_category_stats(): void

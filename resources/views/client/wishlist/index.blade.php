@@ -27,7 +27,7 @@
         </div>
 
         {{-- Loading Skeleton --}}
-        <div id="wishlist-skeleton" class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div id="wishlist-skeleton" class="mt-8 grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
             @for ($i = 0; $i < 4; $i++)
                 <div class="animate-pulse">
                     <div class="aspect-square bg-[#F6F4F0]"></div>
@@ -42,7 +42,7 @@
         <div
             id="wishlist-grid"
             data-catalog-url="{{ route('client.products.index') }}"
-            class="mt-8 hidden grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
+            class="mt-8 hidden grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3 lg:grid-cols-4 [&:not(.hidden)]:grid"
         ></div>
 
         {{-- Empty State --}}
