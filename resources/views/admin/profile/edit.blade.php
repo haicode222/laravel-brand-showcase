@@ -26,11 +26,11 @@
                                 id="profile-avatar-preview"
                                 src="{{ $user->avatarUrl() ?? '' }}"
                                 alt="{{ $user->name }}"
-                                class="h-16 w-16 rounded-full border border-[#E4E1DC] object-cover {{ $user->avatarUrl() ? '' : 'hidden' }}"
+                                class="h-16 w-16 shrink-0 rounded-full border border-[#E4E1DC] object-cover {{ $user->avatarUrl() ? '' : 'hidden' }}"
                             >
                             <span
                                 id="profile-avatar-initial"
-                                class="inline-flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#B08D57] text-2xl font-semibold text-white {{ $user->avatarUrl() ? 'hidden' : '' }}"
+                                class="h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#B08D57] text-2xl font-semibold text-white {{ $user->avatarUrl() ? 'hidden' : 'inline-flex' }}"
                             >
                                 {{ $user->initial() }}
                             </span>

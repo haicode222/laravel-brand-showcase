@@ -31,6 +31,21 @@ class AdminProfileTest extends TestCase
             ->assertSee('Toàn quyền');
     }
 
+    public function test_profile_hides_initial_badge_without_inline_flex_conflict_when_avatar_is_present(): void
+    {
+        $adminWithAvatar = User::factory()->create([
+            'name' => 'Hoàng Lệnh',
+            'avatar' => 'avatars/sample-avatar.jpg',
+        ]);
+
+        $response = $this->actingAs($adminWithAvatar)->get(route('admin.profile.edit'));
+
+        $response->assertOk();
+        $html = $response->getContent();
+        $this->assertMatchesRegularExpression('/id="profile-avatar-initial"[^>]*class="[^"]*\bhidden\b[^"]*"/', $html);
+        $this->assertDoesNotMatchRegularExpression('/id="profile-avatar-initial"[^>]*class="[^"]*\binline-flex\b[^"]*"/', $html);
+    }
+
     public function test_admin_can_update_profile_details_and_avatar(): void
     {
         Storage::fake('public');

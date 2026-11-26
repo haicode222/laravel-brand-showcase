@@ -788,6 +788,7 @@ function initProfileAvatarPreview() {
         reader.onload = (event) => {
             previewImg.src = String(event.target?.result || '');
             previewImg.classList.remove('hidden');
+            fallbackInitial?.classList.remove('inline-flex');
             fallbackInitial?.classList.add('hidden');
         };
         reader.readAsDataURL(file);
