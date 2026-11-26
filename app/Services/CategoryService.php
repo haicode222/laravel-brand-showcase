@@ -1,0 +1,140 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\CategoryHasProductsException;
+use App\Models\Category;
+use App\Support\SlugGenerator;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
+
+class CategoryService
+{
+    /**
+     * Retrieve a paginated list of categories with product counts for the admin table.
+     *
+     * @return LengthAwarePaginator<int, Category>
+     */
+    public function getPaginatedList(?string $search = null, int $perPage = 10): LengthAwarePaginator
+    {
+        return Category::query()
+            ->withCount('products')
+            ->search($search)
+            ->orderByDesc('id')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    /**
+     * Retrieve all categories ordered by name for product selection and templates.
+     *
+     * @return Collection<int, Category>
+     */
+    public function getAllCategories(): Collection
+    {
+        return Category::query()
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug', 'is_visible', 'spec_templates']);
+    }
+
+    /**
+     * Create a new category with normalized slug and specification template keys.
+     *
+     * @param  array{name: string, slug?: ?string, description?: ?string, is_visible?: bool, spec_templates?: array<int, string>|string|null}  $data
+     */
+    public function createCategory(array $data): Category
+    {
+        $slugSource = trim((string) ($data['slug'] ?? '')) !== ''
+            ? (string) $data['slug']
+            : $data['name'];
+
+        return Category::create([
+            'name' => trim($data['name']),
+            'slug' => SlugGenerator::uniqueFor(Category::class, $slugSource, 'category'),
+            'description' => $this->normalizeDescription($data['description'] ?? null),
+            'is_visible' => (bool) ($data['is_visible'] ?? true),
+            'spec_templates' => $this->normalizeSpecTemplates($data['spec_templates'] ?? null),
+        ]);
+    }
+
+    /**
+     * Update an existing category's attributes and specification template keys.
+     *
+     * @param  array{name: string, slug?: ?string, description?: ?string, is_visible?: bool, spec_templates?: array<int, string>|string|null}  $data
+     */
+    public function updateCategory(Category $category, array $data): Category
+    {
+        $slugSource = trim((string) ($data['slug'] ?? '')) !== ''
+            ? (string) $data['slug']
+            : $data['name'];
+
+        $category->update([
+            'name' => trim($data['name']),
+            'slug' => SlugGenerator::uniqueFor(Category::class, $slugSource, 'category', $category->id),
+            'description' => $this->normalizeDescription($data['description'] ?? null),
+            'is_visible' => (bool) ($data['is_visible'] ?? false),
+            'spec_templates' => $this->normalizeSpecTemplates($data['spec_templates'] ?? null),
+        ]);
+
+        return $category->refresh();
+    }
+
+    /**
+     * Flip the visibility flag of a category.
+     */
+    public function toggleVisibility(Category $category): Category
+    {
+        $category->forceFill([
+            'is_visible' => ! $category->is_visible,
+        ])->save();
+
+        return $category->refresh();
+    }
+
+    /**
+     * Delete a category if it has no associated products (RESTRICT guard).
+     *
+     * @throws CategoryHasProductsException
+     */
+    public function deleteCategory(Category $category): bool
+    {
+        $productsCount = $category->products()->count();
+
+        if ($productsCount > 0) {
+            throw new CategoryHasProductsException($category, $productsCount);
+        }
+
+        return (bool) $category->delete();
+    }
+
+    private function normalizeDescription(?string $description): ?string
+    {
+        $trimmed = trim((string) $description);
+
+        return $trimmed === '' ? null : $trimmed;
+    }
+
+    /**
+     * Normalize specification template entries from either an array or comma/newline-delimited string.
+     *
+     * @param  array<int, string>|string|null  $templates
+     * @return list<string>
+     */
+    private function normalizeSpecTemplates(array|string|null $templates): array
+    {
+        if ($templates === null) {
+            return [];
+        }
+
+        $items = is_string($templates)
+            ? preg_split('/[\r\n,]+/', $templates) ?: []
+            : $templates;
+
+        return collect($items)
+            ->map(fn (mixed $item): string => trim((string) $item))
+            ->filter(fn (string $item): bool => $item !== '')
+            ->unique()
+            ->values()
+            ->all();
+    }
+}
