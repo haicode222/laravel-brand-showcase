@@ -23,8 +23,10 @@ class CategoryRequest extends FormRequest
         $categoryParam = $this->route('category');
         $categoryId = $categoryParam instanceof Category ? $categoryParam->id : $categoryParam;
 
+        $isApiPatch = $this->is('api/*') && $this->isMethod('patch');
+
         return [
-            'name' => ['required', 'string', 'max:100'],
+            'name' => [$isApiPatch ? 'sometimes' : 'required', 'string', 'max:100'],
             'slug' => [
                 'nullable',
                 'string',
@@ -54,30 +56,38 @@ class CategoryRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $rawTemplates = $this->input('spec_templates');
+        $isApiPatch = $this->is('api/*') && $this->isMethod('patch');
+        $payload = [];
 
-        if (is_string($rawTemplates)) {
-            $parsed = preg_split('/[\r\n,]+/', $rawTemplates) ?: [];
-        } elseif (is_array($rawTemplates)) {
-            $parsed = $rawTemplates;
-        } else {
-            $parsed = [];
+        if (! $isApiPatch || $this->has('name')) {
+            $payload['name'] = trim((string) $this->input('name'));
         }
 
-        $cleanTemplates = collect($parsed)
-            ->map(fn (mixed $item): string => trim((string) $item))
-            ->filter(fn (string $item): bool => $item !== '')
-            ->unique()
-            ->values()
-            ->all();
+        if (! $isApiPatch || $this->has('slug')) {
+            $rawSlug = trim((string) $this->input('slug'));
+            $payload['slug'] = $rawSlug !== '' ? Str::slug($rawSlug) : null;
+        }
 
-        $rawSlug = trim((string) $this->input('slug'));
+        if (! $isApiPatch || $this->has('is_visible')) {
+            $payload['is_visible'] = $this->boolean('is_visible');
+        }
 
-        $this->merge([
-            'name' => trim((string) $this->input('name')),
-            'slug' => $rawSlug !== '' ? Str::slug($rawSlug) : null,
-            'is_visible' => $this->boolean('is_visible'),
-            'spec_templates' => $cleanTemplates,
-        ]);
+        if (! $isApiPatch || $this->has('spec_templates')) {
+            $rawTemplates = $this->input('spec_templates');
+            $parsed = is_string($rawTemplates)
+                ? (preg_split('/[\r\n,]+/', $rawTemplates) ?: [])
+                : (is_array($rawTemplates) ? $rawTemplates : []);
+
+            $payload['spec_templates'] = collect($parsed)
+                ->map(fn (mixed $item): string => trim((string) $item))
+                ->filter(fn (string $item): bool => $item !== '')
+                ->unique()
+                ->values()
+                ->all();
+        }
+
+        if ($payload !== []) {
+            $this->merge($payload);
+        }
     }
 }

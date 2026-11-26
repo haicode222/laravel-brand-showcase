@@ -121,20 +121,33 @@ class CategoryService
     /**
      * Update an existing category's attributes and specification template keys.
      *
-     * @param  array{name: string, slug?: ?string, description?: ?string, is_visible?: bool, spec_templates?: array<int, string>|string|null}  $data
+     * @param  array{name?: string, slug?: ?string, description?: ?string, is_visible?: bool, spec_templates?: array<int, string>|string|null}  $data
      */
     public function updateCategory(Category $category, array $data): Category
     {
-        $slugSource = trim((string) ($data['slug'] ?? '')) !== ''
-            ? (string) $data['slug']
-            : $data['name'];
+        $name = array_key_exists('name', $data) ? trim((string) $data['name']) : $category->name;
+        $hasCustomSlug = array_key_exists('slug', $data) && trim((string) $data['slug']) !== '';
+
+        if ($hasCustomSlug) {
+            $slugSource = (string) $data['slug'];
+        } elseif (array_key_exists('name', $data)) {
+            $slugSource = $name;
+        } else {
+            $slugSource = $category->slug;
+        }
 
         $category->update([
-            'name' => trim($data['name']),
+            'name' => $name,
             'slug' => SlugGenerator::uniqueFor(Category::class, $slugSource, 'category', $category->id),
-            'description' => $this->normalizeDescription($data['description'] ?? null),
-            'is_visible' => (bool) ($data['is_visible'] ?? false),
-            'spec_templates' => $this->normalizeSpecTemplates($data['spec_templates'] ?? null),
+            'description' => array_key_exists('description', $data)
+                ? $this->normalizeDescription($data['description'])
+                : $category->description,
+            'is_visible' => array_key_exists('is_visible', $data)
+                ? (bool) $data['is_visible']
+                : $category->is_visible,
+            'spec_templates' => array_key_exists('spec_templates', $data)
+                ? $this->normalizeSpecTemplates($data['spec_templates'])
+                : ($category->spec_templates ?? []),
         ]);
 
         return $category->refresh();
