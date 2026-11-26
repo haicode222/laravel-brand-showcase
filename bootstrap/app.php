@@ -1,10 +1,16 @@
 <?php
 
 use App\Http\Middleware\AdminAuthenticate;
+use App\Support\ApiResponse;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -25,4 +31,49 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request): bool => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(function (AuthenticationException $exception, Request $request) {
+            if ($request->is('api/*')) {
+                return ApiResponse::error(
+                    'Bạn chưa đăng nhập hoặc token không hợp lệ.',
+                    Response::HTTP_UNAUTHORIZED,
+                );
+            }
+
+            return null;
+        });
+
+        $exceptions->render(function (ValidationException $exception, Request $request) {
+            if ($request->is('api/*')) {
+                return ApiResponse::error(
+                    'Dữ liệu yêu cầu không hợp lệ',
+                    Response::HTTP_UNPROCESSABLE_ENTITY,
+                    $exception->errors(),
+                );
+            }
+
+            return null;
+        });
+
+        $exceptions->render(function (NotFoundHttpException $exception, Request $request) {
+            if ($request->is('api/*')) {
+                return ApiResponse::error(
+                    'Không tìm thấy tài nguyên yêu cầu.',
+                    Response::HTTP_NOT_FOUND,
+                );
+            }
+
+            return null;
+        });
+
+        $exceptions->render(function (ThrottleRequestsException $exception, Request $request) {
+            if ($request->is('api/*')) {
+                return ApiResponse::error(
+                    'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.',
+                    Response::HTTP_TOO_MANY_REQUESTS,
+                );
+            }
+
+            return null;
+        });
     })->create();
