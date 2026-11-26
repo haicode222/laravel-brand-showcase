@@ -10,42 +10,60 @@
         $aboutUrl = \Illuminate\Support\Facades\Route::has('client.about')
             ? route('client.about')
             : url('/about');
+        $categoryIdsBySlug = $categories->pluck('id', 'slug');
+        $filteredCatalogUrl = static function (string $slug, array $extra = []) use ($categoryIdsBySlug, $catalogUrl): string {
+            $categoryId = $categoryIdsBySlug->get($slug);
+            $params = $extra;
+
+            if ($categoryId !== null) {
+                $params['categories'] = [$categoryId];
+            }
+
+            return $params !== []
+                ? route('client.products.index', $params)
+                : $catalogUrl;
+        };
+
         $slides = [
             [
-                'eyebrow' => 'BỘ SƯU TẬP MỚI 2026',
-                'title' => 'Phong cách tinh tuyển.',
-                'description' => 'Quần áo, trang sức, đồng hồ và phụ kiện thời trang — được tuyển chọn tỉ mỉ cho phong cách của riêng bạn.',
+                'eyebrow' => 'BỘ SƯU TẬP ĐỒNG HỒ · 2026',
+                'title' => 'Đồng hồ cơ khí tinh tuyển.',
+                'description' => 'Những cỗ máy Automatic chuẩn xác kết hợp mặt kính sapphire và dây da thủ công đẳng cấp HVL99.',
                 'image' => asset('image/hero/hero-watches.webp'),
                 'alt' => 'Bộ sưu tập đồng hồ và phụ kiện da HVL99',
-                'cta_url' => '#featured-products',
-                'cta_label' => 'Khám phá bộ sưu tập',
+                'cta_url' => $filteredCatalogUrl('dong-ho', ['featured' => 1]),
+                'cta_label' => 'Khám phá đồng hồ nổi bật',
+                'all_url' => $filteredCatalogUrl('dong-ho'),
             ],
             [
-                'eyebrow' => 'MAY ĐO THỦ CÔNG',
-                'title' => 'Thanh lịch đương đại.',
-                'description' => 'Chất liệu len Merino và linen tuyển chọn với đường cắt may chuẩn mực vượt thời gian.',
+                'eyebrow' => 'THỜI TRANG MAY ĐO · 2026',
+                'title' => 'Quần áo thanh lịch đương đại.',
+                'description' => 'Áo blazer len Merino, sơ mi Oxford và phom dáng chuẩn mực từ chất liệu tự nhiên cao cấp.',
                 'image' => asset('image/hero/hero-apparel.webp'),
                 'alt' => 'Trang phục may đo cao cấp HVL99',
-                'cta_url' => $catalogUrl.'?sort=newest',
-                'cta_label' => 'Khám phá bộ sưu tập',
+                'cta_url' => $filteredCatalogUrl('quan-ao', ['sort' => 'newest']),
+                'cta_label' => 'Khám phá trang phục mới',
+                'all_url' => $filteredCatalogUrl('quan-ao'),
             ],
             [
                 'eyebrow' => 'NGHỆ THUẬT KIM HOÀN',
-                'title' => 'Vẻ đẹp vĩnh cửu.',
-                'description' => 'Trang sức vàng 18K, bạc 925 và đá quý tự nhiên được chế tác thủ công tinh xảo.',
+                'title' => 'Trang sức vàng & đá quý.',
+                'description' => 'Nhẫn kim cương, chuỗi ngọc trai và trang sức vàng 18K được chế tác thủ công tinh xảo.',
                 'image' => asset('image/hero/hero-jewelry.webp'),
                 'alt' => 'Bộ sưu tập trang sức HVL99',
-                'cta_url' => $catalogUrl.'?featured=1',
-                'cta_label' => 'Khám phá bộ sưu tập',
+                'cta_url' => $filteredCatalogUrl('trang-suc', ['featured' => 1]),
+                'cta_label' => 'Khám phá trang sức nổi bật',
+                'all_url' => $filteredCatalogUrl('trang-suc'),
             ],
             [
-                'eyebrow' => 'PHỤ KIỆN DI SẢN',
-                'title' => 'Chế tác từ da thuộc.',
-                'description' => 'Túi xách, ví da bò nguyên tấm và kính mát titan đồng hành trong mọi hành trình.',
+                'eyebrow' => 'PHỤ KIỆN THỜI TRANG DI SẢN',
+                'title' => 'Túi da thuộc & phụ kiện.',
+                'description' => 'Túi xách da bò nguyên tấm, ví cầm tay và kính mát titan đồng hành trong mọi hành trình.',
                 'image' => asset('image/hero/hero-accessories.webp'),
                 'alt' => 'Bộ sưu tập phụ kiện da và kính mát HVL99',
-                'cta_url' => $catalogUrl,
-                'cta_label' => 'Khám phá bộ sưu tập',
+                'cta_url' => $filteredCatalogUrl('phu-kien-thoi-trang', ['sort' => 'newest']),
+                'cta_label' => 'Khám phá phụ kiện mới',
+                'all_url' => $filteredCatalogUrl('phu-kien-thoi-trang'),
             ],
         ];
     @endphp
@@ -85,7 +103,7 @@
                                     {{ $slide['cta_label'] }}
                                 </a>
                                 <a
-                                    href="{{ $catalogUrl }}"
+                                    href="{{ $slide['all_url'] }}"
                                     class="inline-flex h-11 items-center justify-center border border-white/40 px-6 text-sm font-medium text-white transition-colors hover:border-white hover:bg-white/5"
                                 >
                                     Xem tất cả sản phẩm

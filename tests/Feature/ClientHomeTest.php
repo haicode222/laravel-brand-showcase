@@ -40,7 +40,11 @@ class ClientHomeTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk()
-            ->assertSee('Phong cách tinh tuyển.')
+            ->assertSee('Đồng hồ cơ khí tinh tuyển.')
+            ->assertSee('Quần áo thanh lịch đương đại.')
+            ->assertSee('Trang sức vàng & đá quý.')
+            ->assertSee('Túi da thuộc & phụ kiện.')
+            ->assertSee(route('client.products.index', ['categories' => [$watches->id]]))
             ->assertSee('Sản phẩm nổi bật')
             ->assertSee('Mua sắm theo danh mục')
             ->assertSee($featured->name)
