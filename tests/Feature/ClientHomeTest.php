@@ -44,6 +44,7 @@ class ClientHomeTest extends TestCase
             ->assertSee('Quần áo thanh lịch đương đại.')
             ->assertSee('Trang sức vàng & đá quý.')
             ->assertSee('Túi da thuộc & phụ kiện.')
+            ->assertSee('absolute inset-0 h-full w-full object-cover', false)
             ->assertSee(route('client.products.index', ['categories' => [$watches->id]]))
             ->assertSee('Sản phẩm nổi bật')
             ->assertSee('Mua sắm theo danh mục')

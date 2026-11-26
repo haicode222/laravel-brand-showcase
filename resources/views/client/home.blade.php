@@ -79,18 +79,24 @@
                     <img
                         src="{{ $slide['image'] }}"
                         alt="{{ $slide['alt'] }}"
-                        class="h-full w-full object-cover object-right opacity-85"
+                        class="absolute inset-0 h-full w-full object-cover object-right opacity-85"
                     >
                     <div class="absolute inset-0 bg-gradient-to-r from-[#0E0F12] via-[#0E0F12]/85 to-[#0E0F12]/20"></div>
 
-                    <div class="relative mx-auto flex h-full max-w-[1440px] items-center px-5 py-16 sm:px-10 lg:px-20">
+                    <div class="relative z-10 mx-auto flex h-full max-w-[1440px] items-center px-5 py-16 sm:px-16 lg:px-20">
                         <div class="max-w-lg">
                             <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#B08D57]">
                                 {{ $slide['eyebrow'] }}
                             </p>
-                            <h1 class="mt-3 text-4xl font-bold leading-[1.12] tracking-tight text-white sm:text-5xl">
-                                {{ $slide['title'] }}
-                            </h1>
+                            @if ($index === 0)
+                                <h1 class="mt-3 text-4xl font-bold leading-[1.12] tracking-tight text-white sm:text-5xl">
+                                    {{ $slide['title'] }}
+                                </h1>
+                            @else
+                                <h2 class="mt-3 text-4xl font-bold leading-[1.12] tracking-tight text-white sm:text-5xl">
+                                    {{ $slide['title'] }}
+                                </h2>
+                            @endif
                             <p class="mt-4 text-sm leading-relaxed text-[#D0CEC8] sm:text-base">
                                 {{ $slide['description'] }}
                             </p>
