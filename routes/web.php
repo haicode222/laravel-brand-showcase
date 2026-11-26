@@ -5,10 +5,15 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Client\HomeController;
+use App\Http\Controllers\Client\ProductController as ClientProductController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('client.home');
 Route::get('/about', [HomeController::class, 'about'])->name('client.about');
+Route::get('/products', [ClientProductController::class, 'index'])->name('client.products.index');
+Route::get('/category/{slug}', [ClientProductController::class, 'byCategory'])->name('client.products.category');
+Route::get('/search', [ClientProductController::class, 'search'])->name('client.products.search');
+Route::get('/products/{slug}', [ClientProductController::class, 'show'])->name('client.products.show');
 
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/', fn () => redirect()->route('admin.dashboard'));
