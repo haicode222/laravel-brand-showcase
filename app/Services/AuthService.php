@@ -7,7 +7,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthService
 {
@@ -34,6 +36,41 @@ class AuthService
         }
 
         return true;
+    }
+
+    /**
+     * Authenticate an admin user via email/password and issue a Sanctum Bearer token.
+     *
+     * @return array{user: User, token: string}|null
+     */
+    public function issueApiToken(string $email, string $password, string $deviceName = 'api-client'): ?array
+    {
+        $user = User::query()->where('email', $email)->first();
+
+        if ($user === null || ! Hash::check($password, $user->password)) {
+            return null;
+        }
+
+        $user->forceFill(['last_login_at' => now()])->save();
+
+        $token = $user->createToken($deviceName)->plainTextToken;
+
+        return [
+            'user' => $user->refresh(),
+            'token' => $token,
+        ];
+    }
+
+    /**
+     * Revoke the current Sanctum personal access token for the given user.
+     */
+    public function revokeCurrentApiToken(User $user): void
+    {
+        $token = $user->currentAccessToken();
+
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
     }
 
     /**
