@@ -134,4 +134,67 @@ class Product extends Model
     {
         return number_format((float) $this->price, 0, ',', '.').' ₫';
     }
+
+    /**
+     * Order specifications by the product's category template order, followed by extra specs.
+     *
+     * @return list<array{spec_key: string, spec_value: string}>
+     */
+    public function orderedSpecifications(): array
+    {
+        $this->loadMissing(['category', 'specifications']);
+
+        /** @var list<string> $templates */
+        $templates = $this->category?->spec_templates ?? [];
+        $specs = $this->specifications;
+
+        if ($specs->isEmpty()) {
+            return collect($templates)
+                ->map(fn (string $key): array => [
+                    'spec_key' => $key,
+                    'spec_value' => 'Đang cập nhật',
+                ])
+                ->values()
+                ->all();
+        }
+
+        if ($templates === []) {
+            return $specs->map(fn (ProductSpecification $spec): array => [
+                'spec_key' => $spec->spec_key,
+                'spec_value' => $spec->spec_value,
+            ])->values()->all();
+        }
+
+        $specsByNormalizedKey = $specs->keyBy(
+            fn (ProductSpecification $spec): string => Str::lower(trim($spec->spec_key))
+        );
+        $consumedKeys = [];
+        $ordered = [];
+
+        foreach ($templates as $templateKey) {
+            $normalized = Str::lower(trim($templateKey));
+            $matched = $specsByNormalizedKey->get($normalized);
+
+            if ($matched !== null) {
+                $ordered[] = [
+                    'spec_key' => $matched->spec_key,
+                    'spec_value' => $matched->spec_value,
+                ];
+                $consumedKeys[$normalized] = true;
+            }
+        }
+
+        foreach ($specs as $spec) {
+            $normalized = Str::lower(trim($spec->spec_key));
+
+            if (! isset($consumedKeys[$normalized])) {
+                $ordered[] = [
+                    'spec_key' => $spec->spec_key,
+                    'spec_value' => $spec->spec_value,
+                ];
+            }
+        }
+
+        return $ordered;
+    }
 }

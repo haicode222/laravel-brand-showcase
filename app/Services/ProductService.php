@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
+use App\Support\PriceParser;
 use App\Support\SlugGenerator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -48,6 +49,185 @@ class ProductService
                 ->take(5)
                 ->get(),
         ];
+    }
+
+    /**
+     * Retrieve featured and latest products from visible categories for the guest homepage.
+     *
+     * @return array{
+     *     featured_products: Collection<int, Product>,
+     *     latest_products: Collection<int, Product>
+     * }
+     */
+    public function getHomePageData(): array
+    {
+        $baseQuery = fn (): Builder => Product::query()
+            ->with('category:id,name,slug')
+            ->whereHas('category', fn (Builder $query) => $query->visible());
+
+        return [
+            'featured_products' => $baseQuery()
+                ->featured()
+                ->orderByDesc('updated_at')
+                ->orderByDesc('id')
+                ->take(8)
+                ->get(),
+            'latest_products' => $baseQuery()
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->take(8)
+                ->get(),
+        ];
+    }
+
+    /**
+     * Retrieve paginated products for the guest catalog and public API with search, filter, and sorting.
+     *
+     * @param  array{
+     *     category_id?: int|string|null,
+     *     category?: string|null,
+     *     categories?: array<int, int|string>|null,
+     *     search?: string|null,
+     *     keyword?: string|null,
+     *     min_price?: mixed,
+     *     price_from?: mixed,
+     *     max_price?: mixed,
+     *     price_to?: mixed,
+     *     featured?: mixed,
+     *     sort?: string|null
+     * }  $filters
+     * @return LengthAwarePaginator<int, Product>
+     */
+    public function getCatalogProducts(array $filters = [], int $perPage = 12): LengthAwarePaginator
+    {
+        $query = Product::query()
+            ->with('category:id,name,slug')
+            ->whereHas('category', fn (Builder $q) => $q->visible());
+
+        $selectedCategories = collect($filters['categories'] ?? [])
+            ->map(fn (mixed $id): int => (int) $id)
+            ->filter(fn (int $id): bool => $id > 0)
+            ->values()
+            ->all();
+
+        $singleCategoryId = isset($filters['category_id']) && is_numeric($filters['category_id'])
+            ? (int) $filters['category_id']
+            : null;
+
+        if ($selectedCategories !== []) {
+            $query->whereIn('category_id', $selectedCategories);
+        } elseif ($singleCategoryId !== null && $singleCategoryId > 0) {
+            $query->where('category_id', $singleCategoryId);
+        } elseif (! empty($filters['category'])) {
+            $categorySlug = trim((string) $filters['category']);
+            $query->whereHas('category', fn (Builder $q) => $q->visible()->where('slug', $categorySlug));
+        }
+
+        $searchTerm = trim((string) ($filters['search'] ?? $filters['keyword'] ?? ''));
+
+        if ($searchTerm !== '') {
+            $query->search($searchTerm);
+        }
+
+        $minPriceRaw = PriceParser::parse($filters['min_price'] ?? $filters['price_from'] ?? null);
+        $maxPriceRaw = PriceParser::parse($filters['max_price'] ?? $filters['price_to'] ?? null);
+
+        if ($minPriceRaw !== null && is_numeric($minPriceRaw) && (float) $minPriceRaw >= 0) {
+            $query->where('price', '>=', (float) $minPriceRaw);
+        }
+
+        if ($maxPriceRaw !== null && is_numeric($maxPriceRaw) && (float) $maxPriceRaw >= 0) {
+            $query->where('price', '<=', (float) $maxPriceRaw);
+        }
+
+        if (! empty($filters['featured'])) {
+            $query->featured();
+        }
+
+        match ($filters['sort'] ?? 'newest') {
+            'price_asc' => $query->orderBy('price')->orderByDesc('id'),
+            'price_desc' => $query->orderByDesc('price')->orderByDesc('id'),
+            default => $query->orderByDesc('created_at')->orderByDesc('id'),
+        };
+
+        return $query->paginate($perPage)->withQueryString();
+    }
+
+    /**
+     * Load a single visible-category product detail by slug with category, images, and specs.
+     */
+    public function getProductDetail(string $slug): Product
+    {
+        return Product::query()
+            ->with(['category', 'images', 'specifications'])
+            ->whereHas('category', fn (Builder $query) => $query->visible())
+            ->where('slug', $slug)
+            ->firstOrFail();
+    }
+
+    /**
+     * Order a product's specifications dynamically based on its category's specification template.
+     *
+     * @return list<array{spec_key: string, spec_value: string}>
+     */
+    public function getOrderedSpecifications(Product $product): array
+    {
+        return $product->orderedSpecifications();
+    }
+
+    /**
+     * Retrieve related visible-category products, prioritizing the same category first.
+     *
+     * @return Collection<int, Product>
+     */
+    public function getRelatedProducts(Product $product, int $limit = 4): Collection
+    {
+        return Product::query()
+            ->with('category:id,name,slug')
+            ->whereHas('category', fn (Builder $query) => $query->visible())
+            ->whereKeyNot($product->id)
+            ->orderByRaw('CASE WHEN category_id = ? THEN 0 ELSE 1 END', [$product->category_id])
+            ->orderByDesc('is_featured')
+            ->orderByDesc('id')
+            ->take($limit)
+            ->get();
+    }
+
+    /**
+     * Retrieve valid visible-category products matching an array of IDs (for client wishlist sync).
+     *
+     * @param  array<int, int|string>  $ids
+     * @return Collection<int, Product>
+     */
+    public function getBatchProducts(array $ids): Collection
+    {
+        $normalizedIds = collect($ids)
+            ->map(fn (mixed $id): int => (int) $id)
+            ->filter(fn (int $id): bool => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($normalizedIds === []) {
+            return new Collection;
+        }
+
+        $products = Product::query()
+            ->with('category:id,name,slug')
+            ->whereHas('category', fn (Builder $query) => $query->visible())
+            ->whereIn('id', $normalizedIds)
+            ->get()
+            ->keyBy('id');
+
+        $ordered = new Collection;
+
+        foreach ($normalizedIds as $id) {
+            if ($products->has($id)) {
+                $ordered->push($products->get($id));
+            }
+        }
+
+        return $ordered;
     }
 
     /**

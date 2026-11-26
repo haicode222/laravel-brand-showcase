@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Support\PriceParser;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -84,28 +85,8 @@ abstract class ProductFormRequest extends FormRequest
             'name' => trim((string) $this->input('name')),
             'slug' => $rawSlug !== '' ? Str::slug($rawSlug) : null,
             'reference_code' => $rawReference !== '' ? strtoupper($rawReference) : '',
-            'price' => $this->normalizePrice($this->input('price')),
+            'price' => PriceParser::parse($this->input('price')) ?? '',
             'is_featured' => $this->boolean('is_featured'),
         ]);
-    }
-
-    private function normalizePrice(mixed $value): mixed
-    {
-        if (! is_string($value)) {
-            return $value;
-        }
-
-        $trimmed = trim(str_replace(['₫', 'VND', 'vnd', ' '], '', $value));
-
-        // Handle Vietnamese thousand separators such as "28.900.000" or "28,900,000".
-        if (preg_match('/^\d{1,3}(\.\d{3})+$/', $trimmed) === 1) {
-            return str_replace('.', '', $trimmed);
-        }
-
-        if (preg_match('/^\d{1,3}(,\d{3})+$/', $trimmed) === 1) {
-            return str_replace(',', '', $trimmed);
-        }
-
-        return $trimmed;
     }
 }

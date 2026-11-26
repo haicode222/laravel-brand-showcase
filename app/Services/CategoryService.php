@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\CategoryHasProductsException;
 use App\Models\Category;
+use App\Models\Product;
 use App\Support\SlugGenerator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
@@ -35,6 +36,66 @@ class CategoryService
         return Category::query()
             ->orderBy('name')
             ->get(['id', 'name', 'slug', 'is_visible', 'spec_templates']);
+    }
+
+    /**
+     * Retrieve visible categories with their product counts for guest navigation and filtering.
+     *
+     * @return Collection<int, Category>
+     */
+    public function getVisibleCategories(): Collection
+    {
+        return Category::query()
+            ->visible()
+            ->withCount('products')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
+     * Find a single visible category by its URL slug.
+     */
+    public function getVisibleCategoryBySlug(string $slug): ?Category
+    {
+        return Category::query()
+            ->visible()
+            ->withCount('products')
+            ->where('slug', $slug)
+            ->first();
+    }
+
+    /**
+     * Resolve one representative thumbnail URL per category in a single query.
+     *
+     * @param  Collection<int, Category>  $categories
+     * @return array<int, string>
+     */
+    public function getCategoryCovers(Collection $categories): array
+    {
+        $categoryIds = $categories->pluck('id')->all();
+
+        if ($categoryIds === []) {
+            return [];
+        }
+
+        $products = Product::query()
+            ->whereIn('category_id', $categoryIds)
+            ->orderByDesc('is_featured')
+            ->orderBy('id')
+            ->get(['id', 'category_id', 'thumbnail'])
+            ->unique('category_id')
+            ->keyBy('category_id');
+
+        $covers = [];
+
+        foreach ($categories as $category) {
+            $product = $products->get($category->id);
+            $covers[$category->id] = $product !== null
+                ? $product->thumbnailUrl()
+                : '/image/seed/watch-aurora.svg';
+        }
+
+        return $covers;
     }
 
     /**
