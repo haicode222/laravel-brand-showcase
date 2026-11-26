@@ -15,7 +15,9 @@ class UpdateProductRequest extends ProductFormRequest
         $productParam = $this->route('product');
         $productId = $productParam instanceof Product ? $productParam->id : (is_numeric($productParam) ? (int) $productParam : null);
 
-        return array_merge($this->baseRules($productId), [
+        $isApiPatch = $this->is('api/*') && $this->isMethod('patch');
+
+        return array_merge($this->baseRules($productId, $isApiPatch), [
             'thumbnail' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'sync_gallery' => ['sometimes', 'boolean'],
             'sync_specifications' => ['sometimes', 'boolean'],

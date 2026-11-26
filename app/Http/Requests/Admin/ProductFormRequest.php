@@ -19,11 +19,13 @@ abstract class ProductFormRequest extends FormRequest
      *
      * @return array<string, array<int, mixed>>
      */
-    protected function baseRules(?int $ignoreProductId = null): array
+    protected function baseRules(?int $ignoreProductId = null, bool $partial = false): array
     {
+        $presence = $partial ? 'sometimes' : 'required';
+
         return [
-            'category_id' => ['required', 'integer', 'exists:categories,id'],
-            'name' => ['required', 'string', 'max:200'],
+            'category_id' => [$presence, 'integer', 'exists:categories,id'],
+            'name' => [$presence, 'string', 'max:200'],
             'slug' => [
                 'nullable',
                 'string',
@@ -31,12 +33,12 @@ abstract class ProductFormRequest extends FormRequest
                 Rule::unique('products', 'slug')->ignore($ignoreProductId),
             ],
             'reference_code' => [
-                'required',
+                $presence,
                 'string',
                 'max:50',
                 Rule::unique('products', 'reference_code')->ignore($ignoreProductId),
             ],
-            'price' => ['required', 'numeric', 'gt:0', 'max:999999999999'],
+            'price' => [$presence, 'numeric', 'gt:0', 'max:999999999999'],
             'summary' => ['nullable', 'string', 'max:500'],
             'description' => ['nullable', 'string'],
             'is_featured' => ['sometimes', 'boolean'],
@@ -78,15 +80,33 @@ abstract class ProductFormRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $rawSlug = trim((string) $this->input('slug'));
-        $rawReference = trim((string) $this->input('reference_code'));
+        $isApiPatch = $this->is('api/*') && $this->isMethod('patch');
+        $payload = [];
 
-        $this->merge([
-            'name' => trim((string) $this->input('name')),
-            'slug' => $rawSlug !== '' ? Str::slug($rawSlug) : null,
-            'reference_code' => $rawReference !== '' ? strtoupper($rawReference) : '',
-            'price' => PriceParser::parse($this->input('price')) ?? '',
-            'is_featured' => $this->boolean('is_featured'),
-        ]);
+        if (! $isApiPatch || $this->has('name')) {
+            $payload['name'] = trim((string) $this->input('name'));
+        }
+
+        if (! $isApiPatch || $this->has('slug')) {
+            $rawSlug = trim((string) $this->input('slug'));
+            $payload['slug'] = $rawSlug !== '' ? Str::slug($rawSlug) : null;
+        }
+
+        if (! $isApiPatch || $this->has('reference_code')) {
+            $rawReference = trim((string) $this->input('reference_code'));
+            $payload['reference_code'] = $rawReference !== '' ? strtoupper($rawReference) : '';
+        }
+
+        if (! $isApiPatch || $this->has('price')) {
+            $payload['price'] = PriceParser::parse($this->input('price')) ?? '';
+        }
+
+        if (! $isApiPatch || $this->has('is_featured')) {
+            $payload['is_featured'] = $this->boolean('is_featured');
+        }
+
+        if ($payload !== []) {
+            $this->merge($payload);
+        }
     }
 }

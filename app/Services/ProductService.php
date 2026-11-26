@@ -378,20 +378,35 @@ class ProductService
                 $newGalleryPaths,
                 &$pathsToDeleteAfterCommit,
             ): Product {
-                $slugSource = trim((string) ($data['slug'] ?? '')) !== ''
-                    ? (string) $data['slug']
-                    : $data['name'];
+                $name = array_key_exists('name', $data) ? trim((string) $data['name']) : $product->name;
+                $hasCustomSlug = array_key_exists('slug', $data) && trim((string) $data['slug']) !== '';
+
+                if ($hasCustomSlug) {
+                    $slugSource = (string) $data['slug'];
+                } elseif (array_key_exists('name', $data)) {
+                    $slugSource = $name;
+                } else {
+                    $slugSource = $product->slug;
+                }
 
                 $product->update([
-                    'category_id' => (int) $data['category_id'],
-                    'name' => trim($data['name']),
+                    'category_id' => array_key_exists('category_id', $data) ? (int) $data['category_id'] : $product->category_id,
+                    'name' => $name,
                     'slug' => SlugGenerator::uniqueFor(Product::class, $slugSource, 'product', $product->id),
-                    'reference_code' => $this->nullableTrim($data['reference_code'] ?? null),
-                    'price' => $data['price'],
+                    'reference_code' => array_key_exists('reference_code', $data)
+                        ? $this->nullableTrim($data['reference_code'])
+                        : $product->reference_code,
+                    'price' => $data['price'] ?? $product->price,
                     'thumbnail' => $newThumbnailPath ?? $product->thumbnail,
-                    'summary' => $this->nullableTrim($data['summary'] ?? null),
-                    'description' => $this->nullableTrim($data['description'] ?? null),
-                    'is_featured' => (bool) ($data['is_featured'] ?? false),
+                    'summary' => array_key_exists('summary', $data)
+                        ? $this->nullableTrim($data['summary'])
+                        : $product->summary,
+                    'description' => array_key_exists('description', $data)
+                        ? $this->nullableTrim($data['description'])
+                        : $product->description,
+                    'is_featured' => array_key_exists('is_featured', $data)
+                        ? (bool) $data['is_featured']
+                        : $product->is_featured,
                 ]);
 
                 $removedGalleryPaths = $this->syncGalleryImages($product, $data, $newGalleryPaths);
