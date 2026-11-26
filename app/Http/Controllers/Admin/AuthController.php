@@ -71,12 +71,19 @@ class AuthController extends Controller
         /** @var User $user */
         $user = $request->user();
         $role = $user->role instanceof UserRole ? $user->role : UserRole::Admin;
+        $sessionSummary = $this->authService->getActiveSessions(
+            $user,
+            $request->session()->getId(),
+            $request->ip(),
+            $request->userAgent(),
+        );
 
         return view('admin.profile.edit', [
             'user' => $user,
             'role' => $role,
             'permissions' => $role->permissions(),
-            'deviceLabel' => $this->describeDevice($request->userAgent()),
+            'deviceLabel' => $this->authService->describeUserAgent($request->userAgent()),
+            'sessionSummary' => $sessionSummary,
         ]);
     }
 
@@ -115,6 +122,31 @@ class AuthController extends Controller
     }
 
     /**
+     * Revoke a single inactive or remote browser session belonging to the admin.
+     */
+    public function destroySession(Request $request, string $sessionId): RedirectResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $revoked = $this->authService->revokeSession(
+            $user,
+            $sessionId,
+            $request->session()->getId(),
+        );
+
+        if ($revoked) {
+            return redirect()
+                ->route('admin.profile.edit')
+                ->with('success', 'Đã đăng xuất phiên đăng nhập đã chọn.');
+        }
+
+        return redirect()
+            ->route('admin.profile.edit')
+            ->with('info', 'Phiên đăng nhập không tồn tại hoặc đã hết hạn.');
+    }
+
+    /**
      * Terminate all other active sessions belonging to the authenticated admin.
      */
     public function logoutOtherDevices(Request $request): RedirectResponse
@@ -122,34 +154,26 @@ class AuthController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $this->authService->logoutOtherDevices($user, $request->session()->getId());
+        $result = $this->authService->logoutOtherDevices($user, $request->session()->getId());
+        $sessionsRevoked = $result['sessions_revoked'];
+        $tokensRevoked = $result['tokens_revoked'];
+
+        if ($sessionsRevoked === 0 && $tokensRevoked === 0) {
+            return redirect()
+                ->route('admin.profile.edit')
+                ->with('info', 'Hiện chỉ có phiên hiện tại đang hoạt động — không có thiết bị hay token API khác.');
+        }
+
+        $parts = [];
+        if ($sessionsRevoked > 0) {
+            $parts[] = "{$sessionsRevoked} phiên trình duyệt khác";
+        }
+        if ($tokensRevoked > 0) {
+            $parts[] = "{$tokensRevoked} token API";
+        }
 
         return redirect()
             ->route('admin.profile.edit')
-            ->with('success', 'Đã đăng xuất khỏi các thiết bị khác.');
-    }
-
-    private function describeDevice(?string $userAgent): string
-    {
-        $ua = (string) $userAgent;
-
-        $browser = match (true) {
-            str_contains($ua, 'Edg') => 'Edge',
-            str_contains($ua, 'Chrome') => 'Chrome',
-            str_contains($ua, 'Firefox') => 'Firefox',
-            str_contains($ua, 'Safari') => 'Safari',
-            default => 'Trình duyệt Web',
-        };
-
-        $os = match (true) {
-            str_contains($ua, 'Windows') => 'Windows',
-            str_contains($ua, 'Mac') => 'macOS',
-            str_contains($ua, 'Linux') => 'Linux',
-            str_contains($ua, 'Android') => 'Android',
-            str_contains($ua, 'iPhone'), str_contains($ua, 'iPad') => 'iOS',
-            default => 'Desktop',
-        };
-
-        return "{$browser} · {$os}";
+            ->with('success', 'Đã đăng xuất khỏi '.implode(' và ', $parts).'.');
     }
 }

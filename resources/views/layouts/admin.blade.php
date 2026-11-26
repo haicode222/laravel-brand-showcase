@@ -177,6 +177,16 @@
                     </div>
                 @endif
 
+                @if (session('info'))
+                    <div class="mb-6 flex items-center justify-between border border-[#E4E1DC] bg-[#F9F8F5] px-4 py-3 text-sm text-[#111111]">
+                        <div class="flex items-center gap-2.5">
+                            <span class="inline-block h-2 w-2 shrink-0 rounded-full bg-[#6B6862]"></span>
+                            <span>{{ session('info') }}</span>
+                        </div>
+                        <button type="button" onclick="this.parentElement.remove()" class="text-[#6B6862] hover:text-[#111111]" aria-label="Đóng">×</button>
+                    </div>
+                @endif
+
                 @yield('content')
             </main>
         </div>

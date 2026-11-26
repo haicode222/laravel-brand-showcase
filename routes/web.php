@@ -49,6 +49,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/profile', [AuthController::class, 'editProfile'])->name('profile.edit');
         Route::put('/profile', [AuthController::class, 'updateProfile'])->name('profile.update');
         Route::put('/profile/password', [AuthController::class, 'changePassword'])->name('profile.password');
+        Route::delete('/profile/sessions/{sessionId}', [AuthController::class, 'destroySession'])
+            ->where('sessionId', '[A-Za-z0-9\-_]+')
+            ->name('profile.sessions.destroy');
         Route::post('/profile/logout-other-devices', [AuthController::class, 'logoutOtherDevices'])
             ->name('profile.logout-other-devices');
     });

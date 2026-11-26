@@ -275,14 +275,14 @@
         <div class="space-y-6 lg:col-span-4">
             {{-- Session Card --}}
             <section class="border border-[#E4E1DC] bg-white p-6">
-                <h2 class="text-base font-semibold text-[#111111]">Phiên đăng nhập</h2>
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-base font-semibold text-[#111111]">Phiên đăng nhập</h2>
+                    <span class="border border-[#E4E1DC] bg-[#F9F8F5] px-2.5 py-0.5 text-xs font-medium text-[#6B6862]">
+                        {{ count($sessionSummary['sessions']) }} phiên
+                    </span>
+                </div>
 
-                <dl class="mt-5 space-y-4 text-sm">
-                    <div>
-                        <dt class="text-xs text-[#73706A]">Thiết bị hiện tại</dt>
-                        <dd class="mt-0.5 font-medium text-[#111111]">{{ $deviceLabel }}</dd>
-                    </div>
-
+                <dl class="mt-4 grid grid-cols-2 gap-4 border-b border-[#E4E1DC] pb-4 text-sm">
                     <div>
                         <dt class="text-xs text-[#73706A]">Đăng nhập gần nhất</dt>
                         <dd class="mt-0.5 font-medium tabular-nums text-[#111111]">
@@ -298,15 +298,65 @@
                     </div>
                 </dl>
 
-                <form method="POST" action="{{ route('admin.profile.logout-other-devices') }}" class="mt-6">
+                <div class="mt-4 space-y-3">
+                    <p class="text-xs font-medium uppercase tracking-wider text-[#73706A]">Thiết bị đang đăng nhập</p>
+
+                    @foreach ($sessionSummary['sessions'] as $activeSession)
+                        <div class="flex items-start justify-between gap-3 border border-[#E4E1DC] bg-[#FAF9F6] p-3">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-sm font-medium text-[#111111]">{{ $activeSession['device'] }}</span>
+                                    @if ($activeSession['is_current'])
+                                        <span class="inline-flex items-center gap-1 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                                            Hiện tại
+                                        </span>
+                                    @endif
+                                </div>
+                                <p class="mt-1 text-xs text-[#6B6862]">
+                                    IP: {{ $activeSession['ip_address'] }} · {{ $activeSession['last_active_human'] }}
+                                </p>
+                                <p class="mt-0.5 text-[11px] tabular-nums text-[#9A968E]">
+                                    Hoạt động: {{ $activeSession['last_active_at'] }}
+                                </p>
+                            </div>
+
+                            @if (! $activeSession['is_current'])
+                                <form method="POST" action="{{ route('admin.profile.sessions.destroy', $activeSession['id']) }}" class="shrink-0">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button
+                                        type="submit"
+                                        class="border border-[#E4E1DC] bg-white px-2.5 py-1 text-xs font-medium text-[#C0392B] transition-colors hover:border-[#C0392B] hover:bg-[#FCECEA]"
+                                    >
+                                        Đăng xuất
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+
+                @if ($sessionSummary['api_tokens_count'] > 0)
+                    <div class="mt-4 flex items-center justify-between border-t border-[#E4E1DC] pt-3 text-xs text-[#6B6862]">
+                        <span>Token API đang hoạt động</span>
+                        <span class="font-semibold tabular-nums text-[#111111]">{{ $sessionSummary['api_tokens_count'] }} token</span>
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('admin.profile.logout-other-devices') }}" class="mt-5">
                     @csrf
                     <button
                         type="submit"
                         class="flex h-10 w-full items-center justify-center border border-[#111111] bg-white text-sm font-medium text-[#111111] transition-colors hover:bg-[#F6F4F0]"
                     >
-                        Đăng xuất khỏi mọi thiết bị
+                        Đăng xuất khỏi các thiết bị khác
                     </button>
                 </form>
+
+                <p class="mt-2.5 text-[11px] leading-relaxed text-[#73706A]">
+                    Hủy toàn bộ phiên trình duyệt khác, token API và khóa đăng nhập tự động từ thiết bị lạ.
+                </p>
             </section>
 
             {{-- Permissions Card --}}

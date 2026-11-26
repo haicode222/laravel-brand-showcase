@@ -3,12 +3,14 @@
 namespace App\Services;
 
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 
 class AuthService
@@ -125,17 +127,179 @@ class AuthService
     }
 
     /**
-     * Terminate all other database sessions belonging to the user.
+     * Build a readable device label from a raw HTTP User-Agent string.
      */
-    public function logoutOtherDevices(User $user, string $currentSessionId): int
+    public function describeUserAgent(?string $userAgent): string
     {
-        if (! Schema::hasTable('sessions')) {
-            return 0;
+        $ua = (string) $userAgent;
+
+        $browser = match (true) {
+            str_contains($ua, 'Edg') => 'Edge',
+            str_contains($ua, 'Chrome') => 'Chrome',
+            str_contains($ua, 'Firefox') => 'Firefox',
+            str_contains($ua, 'Safari') => 'Safari',
+            $ua !== '' && (str_contains($ua, 'curl') || str_contains($ua, 'Postman')) => 'API Client',
+            default => 'Trình duyệt Web',
+        };
+
+        $os = match (true) {
+            str_contains($ua, 'Windows') => 'Windows',
+            str_contains($ua, 'Mac') => 'macOS',
+            str_contains($ua, 'Linux') => 'Linux',
+            str_contains($ua, 'Android') => 'Android',
+            str_contains($ua, 'iPhone'), str_contains($ua, 'iPad') => 'iOS',
+            default => 'Desktop',
+        };
+
+        return "{$browser} · {$os}";
+    }
+
+    /**
+     * Retrieve active database sessions and API token count for the admin user.
+     *
+     * @return array{
+     *     driver: string,
+     *     supports_tracking: bool,
+     *     sessions: list<array{
+     *         id: string,
+     *         device: string,
+     *         ip_address: string,
+     *         last_active_at: string,
+     *         last_active_human: string,
+     *         is_current: bool
+     *     }>,
+     *     other_sessions_count: int,
+     *     api_tokens_count: int
+     * }
+     */
+    public function getActiveSessions(
+        User $user,
+        string $currentSessionId,
+        ?string $currentIp = null,
+        ?string $currentUserAgent = null,
+    ): array {
+        $sessions = [];
+        $hasCurrentRow = false;
+
+        if (Schema::hasTable('sessions')) {
+            $rows = DB::table('sessions')
+                ->where('user_id', $user->id)
+                ->orderByDesc('last_activity')
+                ->get(['id', 'ip_address', 'user_agent', 'last_activity']);
+
+            foreach ($rows as $row) {
+                $isCurrent = $row->id === $currentSessionId;
+                if ($isCurrent) {
+                    $hasCurrentRow = true;
+                }
+
+                $timestamp = Carbon::createFromTimestamp((int) $row->last_activity);
+
+                $sessions[] = [
+                    'id' => (string) $row->id,
+                    'device' => $this->describeUserAgent($row->user_agent),
+                    'ip_address' => (string) ($row->ip_address ?: 'Không rõ IP'),
+                    'last_active_at' => $timestamp->format('d/m/Y · H:i'),
+                    'last_active_human' => $isCurrent
+                        ? 'Đang hoạt động'
+                        : $timestamp->copy()->locale('vi')->diffForHumans(),
+                    'is_current' => $isCurrent,
+                ];
+            }
         }
 
-        return DB::table('sessions')
+        if ($currentSessionId !== '' && ! $hasCurrentRow) {
+            array_unshift($sessions, [
+                'id' => $currentSessionId,
+                'device' => $this->describeUserAgent($currentUserAgent),
+                'ip_address' => (string) ($currentIp ?: '127.0.0.1'),
+                'last_active_at' => now()->format('d/m/Y · H:i'),
+                'last_active_human' => 'Đang hoạt động',
+                'is_current' => true,
+            ]);
+        }
+
+        usort($sessions, static function (array $left, array $right): int {
+            if ($left['is_current'] !== $right['is_current']) {
+                return $left['is_current'] ? -1 : 1;
+            }
+
+            return 0;
+        });
+
+        $otherSessionsCount = count(array_filter(
+            $sessions,
+            static fn (array $session): bool => ! $session['is_current'],
+        ));
+
+        $apiTokensCount = Schema::hasTable('personal_access_tokens')
+            ? $user->tokens()->count()
+            : 0;
+
+        return [
+            'driver' => (string) config('session.driver'),
+            'supports_tracking' => Schema::hasTable('sessions'),
+            'sessions' => $sessions,
+            'other_sessions_count' => $otherSessionsCount,
+            'api_tokens_count' => $apiTokensCount,
+        ];
+    }
+
+    /**
+     * Revoke a single non-current database session and rotate remember token.
+     */
+    public function revokeSession(User $user, string $sessionId, string $currentSessionId): bool
+    {
+        if ($sessionId === '' || $sessionId === $currentSessionId || ! Schema::hasTable('sessions')) {
+            return false;
+        }
+
+        $deleted = DB::table('sessions')
             ->where('user_id', $user->id)
-            ->where('id', '!=', $currentSessionId)
+            ->where('id', $sessionId)
             ->delete();
+
+        if ($deleted > 0) {
+            $this->rotateRememberToken($user);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Terminate all other database sessions, Sanctum API tokens, and remember tokens for the user.
+     *
+     * @return array{sessions_revoked: int, tokens_revoked: int}
+     */
+    public function logoutOtherDevices(User $user, string $currentSessionId): array
+    {
+        $sessionsRevoked = Schema::hasTable('sessions')
+            ? DB::table('sessions')
+                ->where('user_id', $user->id)
+                ->where('id', '!=', $currentSessionId)
+                ->delete()
+            : 0;
+
+        $tokensRevoked = Schema::hasTable('personal_access_tokens')
+            ? $user->tokens()->delete()
+            : 0;
+
+        if ($sessionsRevoked > 0 || $user->remember_token !== null) {
+            $this->rotateRememberToken($user);
+        }
+
+        return [
+            'sessions_revoked' => $sessionsRevoked,
+            'tokens_revoked' => $tokensRevoked,
+        ];
+    }
+
+    private function rotateRememberToken(User $user): void
+    {
+        $user->forceFill([
+            'remember_token' => Str::random(60),
+        ])->save();
     }
 }
