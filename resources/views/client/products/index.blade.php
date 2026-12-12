@@ -54,6 +54,9 @@
             @if ($filters['max_price'] !== '')
                 <input type="hidden" name="max_price" value="{{ $filters['max_price'] }}">
             @endif
+            @if ($filters['featured'])
+                <input type="hidden" name="featured" value="1">
+            @endif
             @if ($filters['sort'] !== 'newest')
                 <input type="hidden" name="sort" value="{{ $filters['sort'] }}">
             @endif
@@ -91,6 +94,9 @@
                 <form id="catalog-filter-form" method="GET" action="{{ route('client.products.index') }}" class="space-y-8">
                     @if ($searchTerm !== '')
                         <input type="hidden" name="search" value="{{ $searchTerm }}">
+                    @endif
+                    @if ($filters['featured'])
+                        <input type="hidden" name="featured" value="1">
                     @endif
                     <input id="catalog-sort-hidden" type="hidden" name="sort" value="{{ $filters['sort'] }}">
 

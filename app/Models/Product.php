@@ -142,7 +142,9 @@ class Product extends Model
      */
     public function orderedSpecifications(): array
     {
-        $this->loadMissing(['category', 'specifications']);
+        if (! $this->relationLoaded('category') || ! $this->relationLoaded('specifications')) {
+            $this->loadMissing(['category', 'specifications']);
+        }
 
         /** @var list<string> $templates */
         $templates = $this->category?->spec_templates ?? [];
