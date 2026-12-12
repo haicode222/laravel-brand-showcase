@@ -29,6 +29,7 @@ class AdminUserResource extends JsonResource
             'avatar_url' => $this->avatarUrl() ? url($this->avatarUrl()) : null,
             'role' => $role->value,
             'role_label' => $role->label(),
+            'permissions' => $this->permissionCodes(),
             'last_login_at' => $this->last_login_at?->toIso8601String(),
             'password_changed_at' => $this->password_changed_at?->toIso8601String(),
         ];

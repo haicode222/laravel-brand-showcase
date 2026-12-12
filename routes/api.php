@@ -16,9 +16,15 @@ Route::prefix('v1')->middleware('throttle:api')->name('api.v1.')->group(function
     // Protected Admin Auth & Profile (Sanctum Bearer Token)
     Route::middleware('auth:sanctum')->prefix('auth')->name('auth.')->group(function (): void {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
-        Route::get('/me', [AuthController::class, 'me'])->name('me');
-        Route::put('/profile', [AuthController::class, 'updateProfile'])->name('profile');
-        Route::put('/password', [AuthController::class, 'changePassword'])->name('password');
+        Route::get('/me', [AuthController::class, 'me'])
+            ->middleware('permission:profile.manage')
+            ->name('me');
+        Route::put('/profile', [AuthController::class, 'updateProfile'])
+            ->middleware('permission:profile.manage')
+            ->name('profile');
+        Route::put('/password', [AuthController::class, 'changePassword'])
+            ->middleware('permission:profile.manage')
+            ->name('password');
     });
 
     // Public Guest Showcase APIs
@@ -29,24 +35,44 @@ Route::prefix('v1')->middleware('throttle:api')->name('api.v1.')->group(function
     Route::post('/products/batch', [ProductController::class, 'batch'])->name('products.batch');
     Route::get('/products/{slug}', [ProductController::class, 'show'])->name('products.show');
 
-    // Protected Admin CMS APIs (Sanctum Bearer Token)
+    // Protected Admin CMS APIs (Sanctum Bearer Token + RBAC Permissions)
     Route::prefix('admin')->middleware('auth:sanctum')->name('admin.')->group(function (): void {
-        Route::get('/categories', [AdminCategoryController::class, 'index'])->name('categories.index');
-        Route::post('/categories', [AdminCategoryController::class, 'store'])->name('categories.store');
-        Route::get('/categories/{category}', [AdminCategoryController::class, 'show'])->name('categories.show');
+        Route::get('/categories', [AdminCategoryController::class, 'index'])
+            ->middleware('permission:categories.view')
+            ->name('categories.index');
+        Route::post('/categories', [AdminCategoryController::class, 'store'])
+            ->middleware('permission:categories.create')
+            ->name('categories.store');
+        Route::get('/categories/{category}', [AdminCategoryController::class, 'show'])
+            ->middleware('permission:categories.view')
+            ->name('categories.show');
         Route::match(['put', 'patch'], '/categories/{category}', [AdminCategoryController::class, 'update'])
+            ->middleware('permission:categories.update')
             ->name('categories.update');
         Route::patch('/categories/{category}/toggle-visibility', [AdminCategoryController::class, 'toggleVisibility'])
+            ->middleware('permission:categories.toggle_visibility')
             ->name('categories.toggle-visibility');
-        Route::delete('/categories/{category}', [AdminCategoryController::class, 'destroy'])->name('categories.destroy');
+        Route::delete('/categories/{category}', [AdminCategoryController::class, 'destroy'])
+            ->middleware('permission:categories.delete')
+            ->name('categories.destroy');
 
-        Route::get('/products', [AdminProductController::class, 'index'])->name('products.index');
-        Route::post('/products', [AdminProductController::class, 'store'])->name('products.store');
-        Route::get('/products/{product}', [AdminProductController::class, 'show'])->name('products.show');
+        Route::get('/products', [AdminProductController::class, 'index'])
+            ->middleware('permission:products.view')
+            ->name('products.index');
+        Route::post('/products', [AdminProductController::class, 'store'])
+            ->middleware('permission:products.create')
+            ->name('products.store');
+        Route::get('/products/{product}', [AdminProductController::class, 'show'])
+            ->middleware('permission:products.view')
+            ->name('products.show');
         Route::match(['put', 'patch'], '/products/{product}', [AdminProductController::class, 'update'])
+            ->middleware('permission:products.update')
             ->name('products.update');
         Route::patch('/products/{product}/toggle-feature', [AdminProductController::class, 'toggleFeature'])
+            ->middleware('permission:products.toggle_feature')
             ->name('products.toggle-feature');
-        Route::delete('/products/{product}', [AdminProductController::class, 'destroy'])->name('products.destroy');
+        Route::delete('/products/{product}', [AdminProductController::class, 'destroy'])
+            ->middleware('permission:products.delete')
+            ->name('products.destroy');
     });
 });

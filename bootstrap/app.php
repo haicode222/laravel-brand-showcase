@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Middleware\AdminAuthenticate;
+use App\Http\Middleware\EnsurePermission;
 use App\Support\ApiResponse;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -10,6 +12,7 @@ use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -22,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'admin.auth' => AdminAuthenticate::class,
+            'permission' => EnsurePermission::class,
         ]);
 
         $middleware->redirectGuestsTo(fn (Request $request): string => route('admin.login'));
@@ -37,6 +41,17 @@ return Application::configure(basePath: dirname(__DIR__))
                 return ApiResponse::error(
                     'Bạn chưa đăng nhập hoặc token không hợp lệ.',
                     Response::HTTP_UNAUTHORIZED,
+                );
+            }
+
+            return null;
+        });
+
+        $exceptions->render(function (AuthorizationException|AccessDeniedHttpException $exception, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return ApiResponse::error(
+                    'Bạn không có quyền thực hiện thao tác này.',
+                    Response::HTTP_FORBIDDEN,
                 );
             }
 

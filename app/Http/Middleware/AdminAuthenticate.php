@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\ApiResponse;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,10 +19,10 @@ class AdminAuthenticate
     {
         if (! Auth::check()) {
             if ($request->expectsJson()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Bạn chưa đăng nhập hoặc phiên làm việc đã hết hạn.',
-                ], Response::HTTP_UNAUTHORIZED);
+                return ApiResponse::error(
+                    'Bạn chưa đăng nhập hoặc phiên làm việc đã hết hạn.',
+                    Response::HTTP_UNAUTHORIZED,
+                );
             }
 
             return redirect()->guest(route('admin.login'));

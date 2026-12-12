@@ -29,15 +29,17 @@
             @endif
         </form>
 
-        <button
-            type="button"
-            data-open-create-category
-            data-store-url="{{ route('admin.categories.store') }}"
-            class="inline-flex h-11 shrink-0 items-center justify-center gap-2 bg-[#B08D57] px-5 text-sm font-medium text-white transition-colors hover:bg-[#9B7A47]"
-        >
-            <span>+</span>
-            <span>Thêm danh mục</span>
-        </button>
+        @if (auth()->user()?->hasPermission('categories.create'))
+            <button
+                type="button"
+                data-open-create-category
+                data-store-url="{{ route('admin.categories.store') }}"
+                class="inline-flex h-11 shrink-0 items-center justify-center gap-2 bg-[#B08D57] px-5 text-sm font-medium text-white transition-colors hover:bg-[#9B7A47]"
+            >
+                <span>+</span>
+                <span>Thêm danh mục</span>
+            </button>
+        @endif
     </div>
 
     {{-- Categories Table --}}
@@ -84,50 +86,60 @@
                                     @endif
                                 </td>
                                 <td class="px-6 py-4">
-                                    <x-admin.toggle-switch
-                                        :active="$category->is_visible"
-                                        :url="route('admin.categories.toggle-visibility', $category)"
-                                        key="is_visible"
-                                        label="Ẩn hoặc hiện danh mục {{ $category->name }}"
-                                    />
+                                    @if (auth()->user()?->hasPermission('categories.toggle_visibility'))
+                                        <x-admin.toggle-switch
+                                            :active="$category->is_visible"
+                                            :url="route('admin.categories.toggle-visibility', $category)"
+                                            key="is_visible"
+                                            label="Ẩn hoặc hiện danh mục {{ $category->name }}"
+                                        />
+                                    @else
+                                        <span class="inline-flex items-center border border-[#E4E1DC] bg-[#F9F8F5] px-2.5 py-0.5 text-xs font-medium text-[#6B6862]">
+                                            {{ $category->is_visible ? 'Đang hiện' : 'Đang ẩn' }}
+                                        </span>
+                                    @endif
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="flex items-center justify-end gap-2">
-                                        <button
-                                            type="button"
-                                            data-open-edit-category
-                                            data-id="{{ $category->id }}"
-                                            data-update-url="{{ route('admin.categories.update', $category) }}"
-                                            data-name="{{ $category->name }}"
-                                            data-slug="{{ $category->slug }}"
-                                            data-description="{{ $category->description }}"
-                                            data-visible="{{ $category->is_visible ? '1' : '0' }}"
-                                            data-templates='@json($templates)'
-                                            aria-label="Chỉnh sửa danh mục {{ $category->name }}"
-                                            class="inline-flex h-8 w-8 items-center justify-center text-[#111111] transition-colors hover:bg-[#F6F4F0] hover:text-[#B08D57]"
-                                        >
-                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125"/>
-                                            </svg>
-                                        </button>
+                                        @if (auth()->user()?->hasPermission('categories.update'))
+                                            <button
+                                                type="button"
+                                                data-open-edit-category
+                                                data-id="{{ $category->id }}"
+                                                data-update-url="{{ route('admin.categories.update', $category) }}"
+                                                data-name="{{ $category->name }}"
+                                                data-slug="{{ $category->slug }}"
+                                                data-description="{{ $category->description }}"
+                                                data-visible="{{ $category->is_visible ? '1' : '0' }}"
+                                                data-templates='@json($templates)'
+                                                aria-label="Chỉnh sửa danh mục {{ $category->name }}"
+                                                class="inline-flex h-8 w-8 items-center justify-center text-[#111111] transition-colors hover:bg-[#F6F4F0] hover:text-[#B08D57]"
+                                            >
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125"/>
+                                                </svg>
+                                            </button>
+                                        @endif
 
-                                        <button
-                                            type="button"
-                                            data-open-delete-modal
-                                            data-action="{{ route('admin.categories.destroy', $category) }}"
-                                            data-item-name="{{ $category->name }}"
-                                            data-products-count="{{ $category->products_count }}"
-                                            data-warn-url="{{ route('admin.products.index', ['category_id' => $category->id]) }}"
-                                            data-title="Xóa danh mục “{{ $category->name }}”?"
-                                            data-description="Danh mục này chưa có sản phẩm nào. Thao tác xóa không thể hoàn tác."
-                                            data-confirm-label="Xóa danh mục"
-                                            aria-label="Xóa danh mục {{ $category->name }}"
-                                            class="inline-flex h-8 w-8 items-center justify-center transition-colors hover:bg-[#F6F4F0] {{ $category->products_count > 0 ? 'text-[#B5B0A8] hover:text-[#B08D57]' : 'text-[#C0392B]' }}"
-                                        >
-                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                            </svg>
-                                        </button>
+                                        @if (auth()->user()?->hasPermission('categories.delete'))
+                                            <button
+                                                type="button"
+                                                data-open-delete-modal
+                                                data-action="{{ route('admin.categories.destroy', $category) }}"
+                                                data-item-name="{{ $category->name }}"
+                                                data-products-count="{{ $category->products_count }}"
+                                                data-warn-url="{{ route('admin.products.index', ['category_id' => $category->id]) }}"
+                                                data-title="Xóa danh mục “{{ $category->name }}”?"
+                                                data-description="Danh mục này chưa có sản phẩm nào. Thao tác xóa không thể hoàn tác."
+                                                data-confirm-label="Xóa danh mục"
+                                                aria-label="Xóa danh mục {{ $category->name }}"
+                                                class="inline-flex h-8 w-8 items-center justify-center transition-colors hover:bg-[#F6F4F0] {{ $category->products_count > 0 ? 'text-[#B5B0A8] hover:text-[#B08D57]' : 'text-[#C0392B]' }}"
+                                            >
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                </svg>
+                                            </button>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

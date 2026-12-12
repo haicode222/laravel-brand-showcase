@@ -55,13 +55,15 @@
             @endif
         </form>
 
-        <a
-            href="{{ route('admin.products.create') }}"
-            class="inline-flex h-11 shrink-0 items-center justify-center gap-2 bg-[#B08D57] px-5 text-sm font-medium text-white transition-colors hover:bg-[#9B7A47]"
-        >
-            <span>+</span>
-            <span>Thêm sản phẩm</span>
-        </a>
+        @if (auth()->user()?->hasPermission('products.create'))
+            <a
+                href="{{ route('admin.products.create') }}"
+                class="inline-flex h-11 shrink-0 items-center justify-center gap-2 bg-[#B08D57] px-5 text-sm font-medium text-white transition-colors hover:bg-[#9B7A47]"
+            >
+                <span>+</span>
+                <span>Thêm sản phẩm</span>
+            </a>
+        @endif
     </div>
 
     {{-- Products Table --}}
@@ -69,9 +71,9 @@
         @if ($products->isEmpty())
             <div class="px-6 py-14 text-center">
                 <p class="text-sm text-[#6B6862]">
-                    {{ $search !== '' || $categoryId !== null ? 'Không có sản phẩm nào phù hợp với điều kiện lọc.' : 'Chưa có sản phẩm nào trong hệ thống.' }}
+                    {{ $search !== '' || $categoryId !== null || $sort !== 'newest' ? 'Không có sản phẩm nào phù hợp với điều kiện lọc.' : 'Chưa có sản phẩm nào trong hệ thống.' }}
                 </p>
-                @if ($search === '' && $categoryId === null)
+                @if ($search === '' && $categoryId === null && auth()->user()?->hasPermission('products.create'))
                     <a
                         href="{{ route('admin.products.create') }}"
                         class="mt-4 inline-flex items-center bg-[#B08D57] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#9B7A47]"
@@ -117,41 +119,51 @@
                                     {{ $product->formattedPrice() }}
                                 </td>
                                 <td class="px-6 py-4">
-                                    <x-admin.toggle-switch
-                                        :active="$product->is_featured"
-                                        :url="route('admin.products.toggle-feature', $product)"
-                                        key="is_featured"
-                                        label="Ghim sản phẩm {{ $product->name }} ra trang chủ"
-                                    />
+                                    @if (auth()->user()?->hasPermission('products.toggle_feature'))
+                                        <x-admin.toggle-switch
+                                            :active="$product->is_featured"
+                                            :url="route('admin.products.toggle-feature', $product)"
+                                            key="is_featured"
+                                            label="Ghim sản phẩm {{ $product->name }} ra trang chủ"
+                                        />
+                                    @else
+                                        <span class="inline-flex items-center border border-[#E4E1DC] bg-[#F9F8F5] px-2.5 py-0.5 text-xs font-medium text-[#6B6862]">
+                                            {{ $product->is_featured ? 'Nổi bật' : 'Thường' }}
+                                        </span>
+                                    @endif
                                 </td>
                                 <td class="px-6 py-4">
                                     <div class="flex items-center justify-end gap-2">
-                                        <a
-                                            href="{{ route('admin.products.edit', $product) }}"
-                                            aria-label="Chỉnh sửa sản phẩm {{ $product->name }}"
-                                            class="inline-flex h-8 w-8 items-center justify-center text-[#111111] transition-colors hover:bg-[#F6F4F0] hover:text-[#B08D57]"
-                                        >
-                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125"/>
-                                            </svg>
-                                        </a>
+                                        @if (auth()->user()?->hasPermission('products.update'))
+                                            <a
+                                                href="{{ route('admin.products.edit', $product) }}"
+                                                aria-label="Chỉnh sửa sản phẩm {{ $product->name }}"
+                                                class="inline-flex h-8 w-8 items-center justify-center text-[#111111] transition-colors hover:bg-[#F6F4F0] hover:text-[#B08D57]"
+                                            >
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125"/>
+                                                </svg>
+                                            </a>
+                                        @endif
 
-                                        <button
-                                            type="button"
-                                            data-open-delete-modal
-                                            data-action="{{ route('admin.products.destroy', $product) }}"
-                                            data-item-name="{{ $product->name }}"
-                                            data-products-count="0"
-                                            data-title="Xóa sản phẩm “{{ $product->name }}”?"
-                                            data-description="Sản phẩm cùng toàn bộ hình ảnh album và thông số kỹ thuật liên quan sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác."
-                                            data-confirm-label="Xóa sản phẩm"
-                                            aria-label="Xóa sản phẩm {{ $product->name }}"
-                                            class="inline-flex h-8 w-8 items-center justify-center text-[#C0392B] transition-colors hover:bg-[#F6F4F0]"
-                                        >
-                                            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                            </svg>
-                                        </button>
+                                        @if (auth()->user()?->hasPermission('products.delete'))
+                                            <button
+                                                type="button"
+                                                data-open-delete-modal
+                                                data-action="{{ route('admin.products.destroy', $product) }}"
+                                                data-item-name="{{ $product->name }}"
+                                                data-products-count="0"
+                                                data-title="Xóa sản phẩm “{{ $product->name }}”?"
+                                                data-description="Sản phẩm cùng toàn bộ hình ảnh album và thông số kỹ thuật liên quan sẽ bị xóa vĩnh viễn. Thao tác này không thể hoàn tác."
+                                                data-confirm-label="Xóa sản phẩm"
+                                                aria-label="Xóa sản phẩm {{ $product->name }}"
+                                                class="inline-flex h-8 w-8 items-center justify-center text-[#C0392B] transition-colors hover:bg-[#F6F4F0]"
+                                            >
+                                                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                </svg>
+                                            </button>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

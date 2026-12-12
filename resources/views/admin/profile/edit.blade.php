@@ -355,7 +355,12 @@
 
             {{-- Permissions Card --}}
             <section class="border border-[#E4E1DC] bg-white p-6">
-                <h2 class="text-base font-semibold text-[#111111]">Quyền hạn</h2>
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-base font-semibold text-[#111111]">Quyền hạn RBAC</h2>
+                    <span class="border border-[#E4E1DC] bg-[#F9F8F5] px-2.5 py-0.5 text-xs font-medium text-[#6B6862]">
+                        {{ $role->label() }}
+                    </span>
+                </div>
 
                 <dl class="mt-5 space-y-3.5 text-sm">
                     @foreach ($permissions as $permission)
@@ -365,6 +370,19 @@
                         </div>
                     @endforeach
                 </dl>
+
+                <div class="mt-5 border-t border-[#E4E1DC] pt-4">
+                    <p class="text-[11px] font-medium uppercase tracking-wider text-[#73706A]">
+                        Mã quyền được cấp ({{ count($user->permissionCodes()) }})
+                    </p>
+                    <div class="mt-2.5 flex flex-wrap gap-1.5">
+                        @foreach ($user->permissionCodes() as $code)
+                            <span class="border border-[#E4E1DC] bg-[#FAF9F6] px-2 py-0.5 font-mono text-[11px] text-[#111111]">
+                                {{ $code }}
+                            </span>
+                        @endforeach
+                    </div>
+                </div>
             </section>
         </div>
     </div>
