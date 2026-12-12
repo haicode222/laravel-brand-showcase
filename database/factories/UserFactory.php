@@ -40,6 +40,17 @@ class UserFactory extends Factory
     }
 
     /**
+     * Configure the model factory to sync DB role records when RBAC tables exist.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            $roleEnum = $user->role instanceof UserRole ? $user->role : UserRole::Admin;
+            $user->syncRoleRecord($roleEnum);
+        });
+    }
+
+    /**
      * Indicate that the model's email address should be unverified.
      */
     public function unverified(): static
