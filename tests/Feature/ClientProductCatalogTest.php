@@ -173,4 +173,12 @@ class ClientProductCatalogTest extends TestCase
         $this->get(route('client.products.show', 'does-not-exist'))
             ->assertNotFound();
     }
+
+    public function test_catalog_preserves_featured_filter_in_search_and_sidebar_forms(): void
+    {
+        $response = $this->get(route('client.products.index', ['featured' => 1]));
+
+        $response->assertOk()
+            ->assertSee('<input type="hidden" name="featured" value="1">', false);
+    }
 }
