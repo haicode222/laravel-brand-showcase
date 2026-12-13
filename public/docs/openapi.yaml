@@ -1,0 +1,575 @@
+openapi: 3.0.3
+info:
+  title: HVL99 Brand Showcase RESTful API
+  version: 1.0.0
+  description: |
+    Hệ thống API cho website trưng bày sản phẩm xa xỉ HVL99.
+    - Guest APIs: truy cập công khai danh mục, sản phẩm và wishlist batch.
+    - Admin & RBAC APIs: yêu cầu Laravel Sanctum Bearer Token và quyền RBAC tương ứng (`permission:*`).
+servers:
+  - url: /api/v1
+    description: Relative Server URL (tự động khớp host hiện tại)
+  - url: http://localhost:8080/api/v1
+    description: Docker Compose Nginx (port 8080)
+  - url: http://brand-showcase.test/api/v1
+    description: Laragon Local Virtual Host
+
+tags:
+  - name: Public Showcase
+    description: API công khai phục vụ giao diện Guest & Wishlist
+  - name: Authentication & Profile
+    description: Đăng nhập Sanctum, hồ sơ cá nhân và đổi mật khẩu
+  - name: Admin Categories
+    description: Quản trị danh mục sản phẩm (RBAC categories.*)
+  - name: Admin Products
+    description: Quản trị sản phẩm, gallery ảnh & thông số động (RBAC products.*)
+  - name: Admin RBAC Access
+    description: Quản trị người dùng CMS, cấu hình quyền RBAC & Audit Log (Admin-only)
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: SanctumToken
+  schemas:
+    StandardSuccess:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+        data:
+          nullable: true
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        errors:
+          type: object
+          nullable: true
+
+paths:
+  /categories:
+    get:
+      tags: [Public Showcase]
+      summary: Danh sách danh mục đang hiển thị
+      responses:
+        '200':
+          description: Thành công
+  /categories/{slug}:
+    get:
+      tags: [Public Showcase]
+      summary: Chi tiết danh mục và danh sách sản phẩm theo slug
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Thành công
+        '404':
+          description: Không tìm thấy danh mục
+
+  /products:
+    get:
+      tags: [Public Showcase]
+      summary: Danh sách sản phẩm công khai có lọc, tìm kiếm & phân trang
+      parameters:
+        - in: query
+          name: keyword
+          schema:
+            type: string
+        - in: query
+          name: category
+          schema:
+            type: string
+        - in: query
+          name: sort
+          schema:
+            type: string
+            enum: [latest, featured, price_asc, price_desc]
+        - in: query
+          name: min_price
+          schema:
+            type: number
+        - in: query
+          name: max_price
+          schema:
+            type: number
+        - in: query
+          name: featured
+          schema:
+            type: boolean
+        - in: query
+          name: per_page
+          schema:
+            type: integer
+            default: 12
+      responses:
+        '200':
+          description: Thành công
+
+  /products/batch:
+    post:
+      tags: [Public Showcase]
+      summary: Lấy thông tin hàng loạt sản phẩm theo mảng ID (Wishlist)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: integer
+                  example: [1, 2, 3]
+      responses:
+        '200':
+          description: Thành công
+
+  /products/{slug}:
+    get:
+      tags: [Public Showcase]
+      summary: Chi tiết sản phẩm kèm gallery ảnh và thông số kỹ thuật động
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Thành công
+        '404':
+          description: Không tìm thấy sản phẩm
+
+  /auth/login:
+    post:
+      tags: [Authentication & Profile]
+      summary: Đăng nhập CMS để nhận Sanctum Bearer Token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: admin@hvl99.vn
+                password:
+                  type: string
+                  example: password
+                device_name:
+                  type: string
+                  example: postman-client
+      responses:
+        '200':
+          description: Trả về token và thông tin tài khoản + danh sách quyền RBAC
+        '401':
+          description: Sai thông tin đăng nhập
+
+  /auth/logout:
+    post:
+      tags: [Authentication & Profile]
+      security: [{bearerAuth: []}]
+      summary: Thu hồi Sanctum Bearer Token hiện tại
+      responses:
+        '200':
+          description: Đăng xuất thành công
+
+  /auth/me:
+    get:
+      tags: [Authentication & Profile]
+      security: [{bearerAuth: []}]
+      summary: Xem thông tin người dùng đang đăng nhập và quyền RBAC
+      responses:
+        '200':
+          description: Thành công
+
+  /auth/profile:
+    put:
+      tags: [Authentication & Profile]
+      security: [{bearerAuth: []}]
+      summary: Cập nhật thông tin hồ sơ cá nhân
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email]
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                phone:
+                  type: string
+                  nullable: true
+      responses:
+        '200':
+          description: Cập nhật thành công
+
+  /auth/password:
+    put:
+      tags: [Authentication & Profile]
+      security: [{bearerAuth: []}]
+      summary: Đổi mật khẩu tài khoản hiện tại
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, password, password_confirmation]
+              properties:
+                current_password:
+                  type: string
+                password:
+                  type: string
+                password_confirmation:
+                  type: string
+      responses:
+        '200':
+          description: Đổi mật khẩu thành công
+
+  /admin/categories:
+    get:
+      tags: [Admin Categories]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: categories.view] Danh sách danh mục CMS'
+      responses:
+        '200':
+          description: Thành công
+    post:
+      tags: [Admin Categories]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: categories.create] Tạo mới danh mục'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                slug:
+                  type: string
+                  nullable: true
+                description:
+                  type: string
+                  nullable: true
+                is_visible:
+                  type: boolean
+                spec_templates:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '201':
+          description: Đã tạo danh mục
+        '403':
+          description: Không đủ quyền RBAC
+
+  /admin/categories/{category}:
+    get:
+      tags: [Admin Categories]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: categories.view] Chi tiết danh mục CMS'
+      parameters:
+        - in: path
+          name: category
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Thành công
+    put:
+      tags: [Admin Categories]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: categories.update] Cập nhật danh mục'
+      parameters:
+        - in: path
+          name: category
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                is_visible:
+                  type: boolean
+                spec_templates:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Cập nhật thành công
+    delete:
+      tags: [Admin Categories]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: categories.delete] Xóa danh mục'
+      parameters:
+        - in: path
+          name: category
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Xóa thành công
+        '403':
+          description: Biên tập viên không có quyền xóa
+
+  /admin/categories/{category}/toggle-visibility:
+    patch:
+      tags: [Admin Categories]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: categories.toggle_visibility] Đảo trạng thái ẩn/hiện danh mục'
+      parameters:
+        - in: path
+          name: category
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Cập nhật trạng thái thành công
+
+  /admin/products:
+    get:
+      tags: [Admin Products]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: products.view] Danh sách sản phẩm CMS'
+      responses:
+        '200':
+          description: Thành công
+    post:
+      tags: [Admin Products]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: products.create] Tạo sản phẩm mới (multipart/form-data)'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [category_id, name, reference_code, price, thumbnail]
+              properties:
+                category_id:
+                  type: integer
+                name:
+                  type: string
+                reference_code:
+                  type: string
+                price:
+                  type: number
+                summary:
+                  type: string
+                description:
+                  type: string
+                is_featured:
+                  type: boolean
+                thumbnail:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Đã tạo sản phẩm
+
+  /admin/products/{product}:
+    get:
+      tags: [Admin Products]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: products.view] Chi tiết sản phẩm CMS'
+      parameters:
+        - in: path
+          name: product
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Thành công
+    put:
+      tags: [Admin Products]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: products.update] Cập nhật thông tin sản phẩm'
+      parameters:
+        - in: path
+          name: product
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Cập nhật thành công
+    delete:
+      tags: [Admin Products]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: products.delete] Xóa sản phẩm'
+      parameters:
+        - in: path
+          name: product
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Xóa thành công
+        '403':
+          description: Không đủ quyền
+
+  /admin/products/{product}/toggle-feature:
+    patch:
+      tags: [Admin Products]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: products.toggle_feature] Bật/tắt ghim sản phẩm nổi bật'
+      parameters:
+        - in: path
+          name: product
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Cập nhật thành công
+
+  /admin/access/users:
+    get:
+      tags: [Admin RBAC Access]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: users.manage] Danh sách tài khoản CMS và vai trò'
+      responses:
+        '200':
+          description: Thành công
+    post:
+      tags: [Admin RBAC Access]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: users.manage] Tạo tài khoản CMS mới và gán vai trò'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, role, password]
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                phone:
+                  type: string
+                  nullable: true
+                role:
+                  type: string
+                  enum: [admin, editor]
+                password:
+                  type: string
+      responses:
+        '201':
+          description: Tạo tài khoản thành công
+
+  /admin/access/users/{targetUser}/role:
+    patch:
+      tags: [Admin RBAC Access]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: users.manage] Thay đổi vai trò RBAC của người dùng'
+      parameters:
+        - in: path
+          name: targetUser
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role:
+                  type: string
+                  enum: [admin, editor]
+      responses:
+        '200':
+          description: Đã cập nhật vai trò
+        '422':
+          description: Không thể tự hạ quyền Quản trị viên của chính mình
+
+  /admin/access/roles:
+    get:
+      tags: [Admin RBAC Access]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: roles.manage] Danh sách vai trò RBAC và danh mục permission'
+      responses:
+        '200':
+          description: Thành công
+
+  /admin/access/roles/{role}/permissions:
+    put:
+      tags: [Admin RBAC Access]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: roles.manage] Cập nhật động ma trận quyền hạn cho vai trò'
+      parameters:
+        - in: path
+          name: role
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                permissions:
+                  type: array
+                  items:
+                    type: string
+                  example: [dashboard.view, categories.view, categories.update, products.view, products.create, products.update]
+      responses:
+        '200':
+          description: Đã cập nhật ma trận quyền
+
+  /admin/access/audit-logs:
+    get:
+      tags: [Admin RBAC Access]
+      security: [{bearerAuth: []}]
+      summary: '[RBAC: roles.manage] Nhật ký thay đổi phân quyền RBAC'
+      responses:
+        '200':
+          description: Thành công
