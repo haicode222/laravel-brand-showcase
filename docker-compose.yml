@@ -1,0 +1,78 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hvl99-app
+    restart: unless-stopped
+    environment:
+      APP_NAME: ${APP_NAME:-HVL99 Brand Showcase}
+      APP_ENV: ${APP_ENV:-production}
+      APP_KEY: ${APP_KEY:-base64:Wkh2TDk5QnJhbmRTaG93Y2FzZURvY2tlckRldktleQ==}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Ho_Chi_Minh}
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-brand_showcase_cms}
+      DB_USERNAME: ${DB_USERNAME:-hvl99_user}
+      DB_PASSWORD: ${DB_PASSWORD:-hvl99_secret_password}
+      FILESYSTEM_DISK: public
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+    volumes:
+      - hvl99-storage:/var/www/html/storage
+      - hvl99-public:/var/www/html/public
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - hvl99-network
+
+  web:
+    image: nginx:1.27-alpine
+    container_name: hvl99-web
+    restart: unless-stopped
+    ports:
+      - "${DOCKER_WEB_PORT:-8080}:80"
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - hvl99-public:/var/www/html/public:ro
+      - hvl99-storage:/var/www/html/storage:ro
+    depends_on:
+      - app
+    networks:
+      - hvl99-network
+
+  db:
+    image: mysql:8.4
+    container_name: hvl99-db
+    restart: unless-stopped
+    ports:
+      - "${DOCKER_DB_PORT:-3307}:3306"
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-brand_showcase_cms}
+      MYSQL_USER: ${DB_USERNAME:-hvl99_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-hvl99_secret_password}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-hvl99_root_password}
+    volumes:
+      - hvl99-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-hvl99_root_password}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - hvl99-network
+
+volumes:
+  hvl99-mysql-data:
+  hvl99-storage:
+  hvl99-public:
+
+networks:
+  hvl99-network:
+    driver: bridge
