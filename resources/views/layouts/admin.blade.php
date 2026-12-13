@@ -31,6 +31,12 @@
                 'active' => request()->routeIs('admin.products.*'),
                 'icon' => 'products',
             ],
+            ...(auth()->user()?->hasPermission('users.manage') ? [[
+                'label' => 'Phân quyền',
+                'route' => 'admin.access.index',
+                'active' => request()->routeIs('admin.access.*'),
+                'icon' => 'access',
+            ]] : []),
             [
                 'label' => 'Tài khoản',
                 'route' => 'admin.profile.edit',
@@ -88,6 +94,10 @@
                             @elseif ($item['icon'] === 'products')
                                 <svg class="h-4 w-4 shrink-0 {{ $item['active'] ? 'text-[#B08D57]' : '' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9"/>
+                                </svg>
+                            @elseif ($item['icon'] === 'access')
+                                <svg class="h-4 w-4 shrink-0 {{ $item['active'] ? 'text-[#B08D57]' : '' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
                                 </svg>
                             @else
                                 <svg class="h-4 w-4 shrink-0 {{ $item['active'] ? 'text-[#B08D57]' : '' }}" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">

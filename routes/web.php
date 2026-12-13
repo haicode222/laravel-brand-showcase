@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AccessController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -16,6 +17,7 @@ Route::get('/category/{slug}', [ClientProductController::class, 'byCategory'])->
 Route::get('/search', [ClientProductController::class, 'search'])->name('client.products.search');
 Route::get('/products/{slug}', [ClientProductController::class, 'show'])->name('client.products.show');
 Route::get('/wishlist', [WishlistController::class, 'index'])->name('client.wishlist.index');
+Route::view('/docs/api', 'docs.swagger')->name('docs.api');
 
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::get('/', fn () => redirect()->route('admin.dashboard'));
@@ -79,6 +81,21 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
                 ->name('profile.sessions.destroy');
             Route::post('/profile/logout-other-devices', [AuthController::class, 'logoutOtherDevices'])
                 ->name('profile.logout-other-devices');
+        });
+
+        Route::prefix('access')->name('access.')->group(function (): void {
+            Route::get('/', [AccessController::class, 'index'])
+                ->middleware('permission:users.manage')
+                ->name('index');
+            Route::post('/users', [AccessController::class, 'storeUser'])
+                ->middleware('permission:users.manage')
+                ->name('users.store');
+            Route::patch('/users/{targetUser}/role', [AccessController::class, 'updateUserRole'])
+                ->middleware('permission:users.manage')
+                ->name('users.role');
+            Route::put('/roles/{role}/permissions', [AccessController::class, 'updateRolePermissions'])
+                ->middleware('permission:roles.manage')
+                ->name('roles.permissions');
         });
     });
 });

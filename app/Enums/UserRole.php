@@ -63,6 +63,14 @@ enum UserRole: string
                 'name' => 'Quản lý tài khoản cá nhân',
                 'description' => 'Cập nhật hồ sơ, đổi mật khẩu và quản lý phiên đăng nhập cá nhân.',
             ],
+            'users.manage' => [
+                'name' => 'Quản lý người dùng CMS',
+                'description' => 'Xem danh sách, tạo tài khoản CMS và phân công vai trò quản trị.',
+            ],
+            'roles.manage' => [
+                'name' => 'Cấu hình quyền RBAC',
+                'description' => 'Điều chỉnh danh sách quyền cho vai trò và xem nhật ký phân quyền.',
+            ],
         ];
     }
 
@@ -131,11 +139,13 @@ enum UserRole: string
             self::Admin => [
                 ['label' => 'Quản lý danh mục', 'scope' => 'Toàn quyền'],
                 ['label' => 'Quản lý sản phẩm', 'scope' => 'Toàn quyền'],
+                ['label' => 'Người dùng & RBAC', 'scope' => 'Toàn quyền'],
                 ['label' => 'Chỉnh sửa tài khoản', 'scope' => 'Chỉ tài khoản của bạn'],
             ],
             self::Editor => [
                 ['label' => 'Quản lý danh mục', 'scope' => 'Xem & chỉnh sửa'],
                 ['label' => 'Quản lý sản phẩm', 'scope' => 'Thêm, sửa & ghim'],
+                ['label' => 'Người dùng & RBAC', 'scope' => 'Không có quyền'],
                 ['label' => 'Chỉnh sửa tài khoản', 'scope' => 'Chỉ tài khoản của bạn'],
             ],
         };

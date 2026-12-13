@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\Admin\AccessController as AdminAccessController;
 use App\Http\Controllers\Api\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Api\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Api\AuthController;
@@ -74,5 +75,26 @@ Route::prefix('v1')->middleware('throttle:api')->name('api.v1.')->group(function
         Route::delete('/products/{product}', [AdminProductController::class, 'destroy'])
             ->middleware('permission:products.delete')
             ->name('products.destroy');
+
+        Route::prefix('access')->name('access.')->group(function (): void {
+            Route::get('/users', [AdminAccessController::class, 'users'])
+                ->middleware('permission:users.manage')
+                ->name('users.index');
+            Route::post('/users', [AdminAccessController::class, 'storeUser'])
+                ->middleware('permission:users.manage')
+                ->name('users.store');
+            Route::patch('/users/{targetUser}/role', [AdminAccessController::class, 'updateUserRole'])
+                ->middleware('permission:users.manage')
+                ->name('users.role');
+            Route::get('/roles', [AdminAccessController::class, 'roles'])
+                ->middleware('permission:roles.manage')
+                ->name('roles.index');
+            Route::put('/roles/{role}/permissions', [AdminAccessController::class, 'updateRolePermissions'])
+                ->middleware('permission:roles.manage')
+                ->name('roles.permissions');
+            Route::get('/audit-logs', [AdminAccessController::class, 'auditLogs'])
+                ->middleware('permission:roles.manage')
+                ->name('audit-logs.index');
+        });
     });
 });
