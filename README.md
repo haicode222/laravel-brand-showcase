@@ -35,8 +35,12 @@ Hệ thống áp dụng kiểm soát truy cập theo mô hình **Users ↔ Roles
 Hệ thống cung cấp cấu hình multi-stage [`Dockerfile`](Dockerfile) (`node:22-alpine` + `php:8.5-fpm-alpine`), Nginx ([`docker/nginx/default.conf`](docker/nginx/default.conf)) và MySQL `8.4` ([`docker-compose.yml`](docker-compose.yml)), mặc định ánh xạ cổng `8080:80` (Web) và `3307:3306` (MySQL) để tránh xung đột với Laragon:
 
 ```bash
-cp .env.docker.example .env
+# Chạy trực tiếp với cấu hình mặc định (không ghi đè .env của Laragon)
 docker compose up -d --build
+
+# Hoặc tùy biến cổng / mật khẩu riêng qua .env.docker:
+cp .env.docker.example .env.docker
+docker compose --env-file .env.docker up -d --build
 ```
 
 Sau khi khởi động, truy cập:

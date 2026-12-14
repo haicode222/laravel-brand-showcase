@@ -6,18 +6,18 @@ services:
     container_name: hvl99-app
     restart: unless-stopped
     environment:
-      APP_NAME: ${APP_NAME:-HVL99 Brand Showcase}
-      APP_ENV: ${APP_ENV:-production}
-      APP_KEY: ${APP_KEY:-base64:Wkh2TDk5QnJhbmRTaG93Y2FzZURvY2tlckRldktleQ==}
-      APP_DEBUG: ${APP_DEBUG:-false}
-      APP_URL: ${APP_URL:-http://localhost:8080}
-      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Ho_Chi_Minh}
+      APP_NAME: ${DOCKER_APP_NAME:-HVL99 Brand Showcase}
+      APP_ENV: ${DOCKER_APP_ENV:-production}
+      APP_KEY: ${DOCKER_APP_KEY:-base64:yhkM3f41zrFPyRcjyoQ0L+AGw7viIjP5FPhT/Q+L5AQ=}
+      APP_DEBUG: ${DOCKER_APP_DEBUG:-false}
+      APP_URL: ${DOCKER_APP_URL:-http://localhost:8080}
+      APP_TIMEZONE: ${DOCKER_APP_TIMEZONE:-Asia/Ho_Chi_Minh}
       DB_CONNECTION: mysql
       DB_HOST: db
       DB_PORT: 3306
-      DB_DATABASE: ${DB_DATABASE:-brand_showcase_cms}
-      DB_USERNAME: ${DB_USERNAME:-hvl99_user}
-      DB_PASSWORD: ${DB_PASSWORD:-hvl99_secret_password}
+      DB_DATABASE: ${DOCKER_DB_DATABASE:-brand_showcase_cms}
+      DB_USERNAME: ${DOCKER_DB_USERNAME:-hvl99_user}
+      DB_PASSWORD: ${DOCKER_DB_PASSWORD:-hvl99_secret_password}
       FILESYSTEM_DISK: public
       SESSION_DRIVER: database
       CACHE_STORE: database
@@ -53,14 +53,14 @@ services:
     ports:
       - "${DOCKER_DB_PORT:-3307}:3306"
     environment:
-      MYSQL_DATABASE: ${DB_DATABASE:-brand_showcase_cms}
-      MYSQL_USER: ${DB_USERNAME:-hvl99_user}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-hvl99_secret_password}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-hvl99_root_password}
+      MYSQL_DATABASE: ${DOCKER_DB_DATABASE:-brand_showcase_cms}
+      MYSQL_USER: ${DOCKER_DB_USERNAME:-hvl99_user}
+      MYSQL_PASSWORD: ${DOCKER_DB_PASSWORD:-hvl99_secret_password}
+      MYSQL_ROOT_PASSWORD: ${DOCKER_MYSQL_ROOT_PASSWORD:-hvl99_root_password}
     volumes:
       - hvl99-mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-hvl99_root_password}"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DOCKER_MYSQL_ROOT_PASSWORD:-hvl99_root_password}"]
       interval: 10s
       timeout: 5s
       retries: 10
