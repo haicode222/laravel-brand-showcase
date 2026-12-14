@@ -30,7 +30,6 @@ RUN apk add --no-cache \
         gd \
         intl \
         mbstring \
-        opcache \
         pcntl \
         pdo_mysql \
         zip \
