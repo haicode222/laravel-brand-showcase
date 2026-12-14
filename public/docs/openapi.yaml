@@ -96,7 +96,7 @@ paths:
           name: sort
           schema:
             type: string
-            enum: [latest, featured, price_asc, price_desc]
+            enum: [newest, price_asc, price_desc]
         - in: query
           name: min_price
           schema:
@@ -173,7 +173,7 @@ paths:
                   example: admin@hvl99.vn
                 password:
                   type: string
-                  example: password
+                  example: Admin@123
                 device_name:
                   type: string
                   example: postman-client
